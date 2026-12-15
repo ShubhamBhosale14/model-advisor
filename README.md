@@ -29,36 +29,27 @@ claude plugin validate plugin --strict
 
 The first starts Claude Code with the plugin loaded from this checkout. The second checks the plugin's manifest and files.
 
-## Sharing it with the team
+## Installing it
 
-Three routes. Pick one.
-
-**(a) The organization's plugin library.** Ask Claude Code to publish the `plugin/` folder to the organization. It lists the files and asks for confirmation before anything is sent. An administrator may need to approve it before others see it.
-
-**(b) A git marketplace.** Push this repository. Teammates then install it in one step from inside Claude Code (version 2.1.275 or later), replacing `<owner>/<repo>` with where the repository lives:
+Needs Claude Code 2.1.275 or later and Node 18.13 or later. From a shell:
 
 ```
-/plugin install model-advisor --marketplace <owner>/<repo>
+claude plugin marketplace add ShubhamBhosale14/model-advisor
+claude plugin install model-advisor@model-advisor --scope user
 ```
 
-Or from a shell:
+Or from inside Claude Code:
 
 ```
-claude plugin marketplace add <git url>
-claude plugin install model-advisor@model-advisor
+/plugin marketplace add ShubhamBhosale14/model-advisor
+/plugin install model-advisor@model-advisor
 ```
 
-Or add an entry for the plugin to a marketplace your team already has.
+It applies to new sessions (run `/reload-plugins` in an open one). Update with `claude plugin marketplace update model-advisor`. Remove it with `claude plugin uninstall model-advisor@model-advisor`.
 
-**(c) The skill alone, without the hook.** Copy `plugin/skills/model-advisor/` to `~/.claude/skills/model-advisor/` (one person) or to a repository's `.claude/skills/model-advisor/` (everyone who works in it). An organization owner can also upload a ZIP of that folder as a skill:
+To make it the default for a whole organization, an administrator can publish the `plugin/` folder to the organization's plugin library, or list the marketplace in managed settings.
 
-```
-mkdir -p build && (cd plugin/skills && zip -r ../../build/model-advisor-skill.zip model-advisor)
-```
-
-Without the plugin there is no session hook and there are no slash commands. The skill still answers questions about model choice and runs the setup, but routing by default is not dependable this way: in our eval runs on sonnet it routed ordinary tasks in 3 of 8 runs, against every run with the hook. If you use this route, run the setup and accept the `CLAUDE.md` section, which puts the rules into every session of that repository.
-
-Not set yet: the public plugin directory requires a license (a `LICENSE` file, or `license` in `plugin/.claude-plugin/plugin.json`) and recommends an icon. `claude plugin validate plugin --profile directory` reports both. Neither is needed for the routes above.
+The skill alone, without the hook, is a weaker route: copy `plugin/skills/model-advisor/` to `~/.claude/skills/model-advisor/`. Without the hook, routing is not dependable (in our eval runs on sonnet it routed ordinary tasks in 3 of 8 runs, against every run with the hook).
 
 ## Rollout checklist
 
