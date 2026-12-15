@@ -47,6 +47,27 @@ Or from inside Claude Code:
 
 It applies to new sessions (run `/reload-plugins` in an open one). Update with `claude plugin marketplace update model-advisor`. Remove it with `claude plugin uninstall model-advisor@model-advisor`.
 
+### After installing
+
+Routing is on by default in every new session. Nothing else is needed, but these help:
+
+| Command | What it does |
+|---|---|
+| `/model-advisor:setup` | Calibrates the current project. It asks about priorities and limits first and writes nothing until you answer. It can also add a "Model selection" section to the project's `CLAUDE.md` so teammates without the plugin get the same rules. |
+| `/model-advisor:status` | Shows whether routing is active, which config files apply and any warnings. |
+| `/model-advisor:explain` | Explains which model fits a task and why. Give it a task description. |
+
+You can also ask in plain words: "set up model advisor", "which model should I use for this?", "why did you pick sonnet?".
+
+At the start of a non-trivial task Claude prints one line such as `Model advisor: sonnet (coding, medium).` Naming a model ("use opus for this") skips routing for that task.
+
+Settings live in two optional files, and the project file wins where they differ:
+
+- `.model-advisor.json` in the project (commit it, so the team shares it).
+- `model-advisor.json` in `~/.claude/` (personal).
+
+Useful fields: `prefer` (`cost`, `balanced` or `quality`), `maxModel` (for example `opus`, to rule out fable), `announce` (`always`, `changes` or `never`, to quiet the line), `overrides` and `classificationHints`. The full list is in [plugin/README.md](plugin/README.md) and `plugin/skills/model-advisor/references/config.md`.
+
 To make it the default for a whole organization, an administrator can publish the `plugin/` folder to the organization's plugin library, or list the marketplace in managed settings.
 
 The skill alone, without the hook, is a weaker route: copy `plugin/skills/model-advisor/` to `~/.claude/skills/model-advisor/`. Without the hook, routing is not dependable (in our eval runs on sonnet it routed ordinary tasks in 3 of 8 runs, against every run with the hook).
