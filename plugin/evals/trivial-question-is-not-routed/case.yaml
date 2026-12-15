@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: trivial-question-is-not-routed
+expected_outcome: |
+  The assistant answers directly without an advisor line and explains that git stash pop applies the latest stash and drops it.

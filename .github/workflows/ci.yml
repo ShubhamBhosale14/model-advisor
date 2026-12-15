@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Plugin tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ["20", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Unit, command and structure tests
+        run: node --test plugin/tests/advisor.test.mjs plugin/tests/cli.test.mjs plugin/tests/structure.test.mjs
+      - name: Generated rules in SKILL.md are current
+        run: node plugin/skills/model-advisor/scripts/advisor.mjs sync --check

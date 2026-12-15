@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+.DS_Store
+
+# Written by "claude plugin eval"
+plugin/evals/results/

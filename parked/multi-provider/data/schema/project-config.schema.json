@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model advisor project config (.model-advisor.json)",
+  "description": "Per-project calibration. Every field is optional. Values act as defaults: flags or request fields win.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "platforms": {
+      "description": "Platforms this project can use, in order of preference.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["anthropic", "openai", "bedrock"] }
+    },
+    "prefer": {
+      "description": "Default ranking mode.",
+      "enum": ["cost", "quality", "balanced"]
+    },
+    "constraints": {
+      "description": "Constraints applied to every request.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minContext": { "type": "number", "minimum": 0 },
+        "maxInputPricePerMTok": { "type": "number", "minimum": 0 },
+        "needs": { "type": "array", "items": { "$ref": "#/$defs/capability" } }
+      }
+    },
+    "exclude": {
+      "description": "Catalog model ids this project must never be offered.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "overrides": {
+      "description": "Replace the minimum tier or required capabilities per task type and complexity.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "low": { "$ref": "#/$defs/cell" },
+          "medium": { "$ref": "#/$defs/cell" },
+          "high": { "$ref": "#/$defs/cell" }
+        }
+      }
+    },
+    "classificationHints": {
+      "description": "Project-specific guidance for classifying a task, read by the skill. Not used by the engine.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "aliases": {
+      "description": "Catalog model id to the name this project's tooling uses for it. Not used by the engine.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "capability": { "enum": ["vision", "tools", "structuredOutput", "extendedReasoning"] },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minTier": { "enum": ["small", "medium", "large"] },
+        "needs": { "type": "array", "items": { "$ref": "#/$defs/capability" } }
+      }
+    }
+  }
+}

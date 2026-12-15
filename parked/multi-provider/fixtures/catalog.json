@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "alpha-small",
+      "name": "Alpha Small",
+      "vendor": "alpha",
+      "tier": "small",
+      "platforms": { "anthropic": "alpha-small-v1", "bedrock": "bedrock.alpha-small-v1" },
+      "inputPricePerMTok": 0.5,
+      "outputPricePerMTok": 2,
+      "contextWindow": 200000,
+      "capabilities": ["tools", "structuredOutput", "vision"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/alpha"
+    },
+    {
+      "id": "alpha-mid",
+      "name": "Alpha Mid",
+      "vendor": "alpha",
+      "tier": "medium",
+      "platforms": { "anthropic": "alpha-mid-v1", "bedrock": "bedrock.alpha-mid-v1" },
+      "inputPricePerMTok": 3,
+      "outputPricePerMTok": 15,
+      "contextWindow": 200000,
+      "capabilities": ["tools", "structuredOutput", "vision", "extendedReasoning"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/alpha"
+    },
+    {
+      "id": "alpha-big",
+      "name": "Alpha Big",
+      "vendor": "alpha",
+      "tier": "large",
+      "platforms": { "anthropic": "alpha-big-v1" },
+      "inputPricePerMTok": 15,
+      "outputPricePerMTok": 75,
+      "contextWindow": 1000000,
+      "capabilities": ["tools", "structuredOutput", "vision", "extendedReasoning"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/alpha"
+    },
+    {
+      "id": "beta-small",
+      "name": "Beta Small",
+      "vendor": "beta",
+      "tier": "small",
+      "platforms": { "openai": "beta-small-v1" },
+      "inputPricePerMTok": 0.2,
+      "outputPricePerMTok": 0.8,
+      "contextWindow": 128000,
+      "capabilities": ["tools", "structuredOutput"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/beta"
+    },
+    {
+      "id": "beta-mid",
+      "name": "Beta Mid",
+      "vendor": "beta",
+      "tier": "medium",
+      "platforms": { "openai": "beta-mid-v1" },
+      "inputPricePerMTok": 2,
+      "outputPricePerMTok": 8,
+      "contextWindow": 400000,
+      "capabilities": ["tools", "structuredOutput", "vision"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/beta"
+    },
+    {
+      "id": "beta-big",
+      "name": "Beta Big",
+      "vendor": "beta",
+      "tier": "large",
+      "platforms": { "openai": "beta-big-v1" },
+      "inputPricePerMTok": 10,
+      "outputPricePerMTok": 40,
+      "contextWindow": 400000,
+      "capabilities": ["tools", "structuredOutput", "vision", "extendedReasoning"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/beta"
+    },
+    {
+      "id": "gamma-small",
+      "name": "Gamma Small",
+      "vendor": "gamma",
+      "tier": "small",
+      "platforms": { "bedrock": "gamma.small-v1:0" },
+      "inputPricePerMTok": 0.2,
+      "outputPricePerMTok": 0.8,
+      "contextWindow": 128000,
+      "capabilities": ["tools"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/gamma"
+    },
+    {
+      "id": "gamma-mid",
+      "name": "Gamma Mid",
+      "vendor": "gamma",
+      "tier": "medium",
+      "platforms": { "bedrock": "gamma.mid-v1:0" },
+      "inputPricePerMTok": 3,
+      "outputPricePerMTok": 12,
+      "contextWindow": 300000,
+      "capabilities": ["tools", "vision"],
+      "lastVerified": "2026-01-01",
+      "source": "https://example.com/gamma"
+    }
+  ]
+}

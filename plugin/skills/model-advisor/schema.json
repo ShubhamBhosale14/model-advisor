@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "model-advisor config",
+  "description": "Calibration file for the model-advisor plugin. Used as .model-advisor.json in a project and as model-advisor.json in the Claude config folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "tier": {
+      "description": "A Claude model tier, smallest to largest.",
+      "enum": ["haiku", "sonnet", "opus", "fable"]
+    },
+    "cell": {
+      "description": "Model overrides for one task type, by complexity level. Levels that are left out keep their resolved value.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "low": { "$ref": "#/$defs/tier", "description": "Model for low complexity work of this task type." },
+        "medium": { "$ref": "#/$defs/tier", "description": "Model for medium complexity work of this task type." },
+        "high": { "$ref": "#/$defs/tier", "description": "Model for high complexity work of this task type." }
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Schema reference for editors. Ignored by the script."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version of your own file. Informational only."
+    },
+    "prefer": {
+      "enum": ["cost", "balanced", "quality"],
+      "description": "Overall priority. quality moves medium and high cells up one tier (never above opus). cost makes ties go to the lower level. Default: balanced."
+    },
+    "maxModel": {
+      "$ref": "#/$defs/tier",
+      "description": "Largest model to use. Cells above it drop to the nearest allowed model below. Unset by default."
+    },
+    "exclude": {
+      "type": "array",
+      "description": "Models never to pick. Combined with the other file's list.",
+      "items": { "$ref": "#/$defs/tier" }
+    },
+    "fable": {
+      "enum": ["ask", "auto"],
+      "description": "Whether to ask before using fable (ask) or to use it without asking (auto). Default: ask. If either file says ask, ask applies."
+    },
+    "announce": {
+      "enum": ["always", "changes", "never"],
+      "description": "When to print the one-line 'Model advisor:' notice. Default: always."
+    },
+    "overrides": {
+      "type": "object",
+      "description": "Per cell replacements of the table: task type, then complexity level, then model. Beat the prefer shift, but not maxModel or exclude.",
+      "additionalProperties": false,
+      "properties": {
+        "coding": { "$ref": "#/$defs/cell" },
+        "analysis": { "$ref": "#/$defs/cell" },
+        "summarization": { "$ref": "#/$defs/cell" },
+        "extraction": { "$ref": "#/$defs/cell" },
+        "classification": { "$ref": "#/$defs/cell" },
+        "chat": { "$ref": "#/$defs/cell" },
+        "creative": { "$ref": "#/$defs/cell" },
+        "translation": { "$ref": "#/$defs/cell" },
+        "agentic": { "$ref": "#/$defs/cell" },
+        "vision": { "$ref": "#/$defs/cell" }
+      }
+    },
+    "classificationHints": {
+      "type": "array",
+      "description": "Plain sentences about kinds of work or paths in this project, used only to judge task type and complexity.",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 300,
+        "description": "One hint. Longer text is cut to 300 characters."
+      }
+    }
+  }
+}

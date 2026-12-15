@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "models"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/model" }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "enum": ["vision", "tools", "structuredOutput", "extendedReasoning"]
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "vendor",
+        "tier",
+        "platforms",
+        "inputPricePerMTok",
+        "outputPricePerMTok",
+        "contextWindow",
+        "capabilities",
+        "lastVerified",
+        "source"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "vendor": { "type": "string", "minLength": 1 },
+        "tier": { "enum": ["small", "medium", "large"] },
+        "platforms": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "anthropic": { "type": "string", "minLength": 1 },
+            "openai": { "type": "string", "minLength": 1 },
+            "bedrock": { "type": "string", "minLength": 1 }
+          }
+        },
+        "inputPricePerMTok": { "type": "number", "minimum": 0 },
+        "outputPricePerMTok": { "type": "number", "minimum": 0 },
+        "contextWindow": { "type": "integer", "minimum": 1 },
+        "maxOutput": { "type": "integer", "minimum": 1 },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability" }
+        },
+        "lastVerified": { "type": "string", "format": "date" },
+        "source": { "type": "string", "format": "uri" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,243 @@
+[
+  {
+    "name": "balanced picks the cheapest small model and breaks price ties by id",
+    "request": { "taskType": "coding", "complexity": "low" },
+    "expect": {
+      "pick": "beta-small",
+      "platform": "openai",
+      "modelId": "beta-small-v1",
+      "alternatives": ["gamma-small", "alpha-small"]
+    }
+  },
+  {
+    "name": "high complexity coding requires the large tier",
+    "request": { "taskType": "coding", "complexity": "high" },
+    "expect": {
+      "pick": "beta-big",
+      "platform": "openai",
+      "modelId": "beta-big-v1",
+      "alternatives": ["alpha-big"]
+    }
+  },
+  {
+    "name": "platform order decides which model id is returned",
+    "request": { "taskType": "coding", "complexity": "medium", "platforms": ["bedrock", "anthropic"] },
+    "expect": {
+      "pick": "gamma-mid",
+      "platform": "bedrock",
+      "modelId": "gamma.mid-v1:0",
+      "alternatives": ["alpha-mid", "alpha-big"],
+      "alternativePlatforms": ["bedrock", "anthropic"]
+    }
+  },
+  {
+    "name": "cost preference ignores tier above the minimum",
+    "request": { "taskType": "coding", "complexity": "medium", "prefer": "cost" },
+    "expect": {
+      "pick": "beta-mid",
+      "platform": "openai",
+      "modelId": "beta-mid-v1",
+      "alternatives": ["gamma-mid", "alpha-mid"]
+    }
+  },
+  {
+    "name": "quality preference takes the highest tier, then the highest price",
+    "request": { "taskType": "coding", "complexity": "medium", "prefer": "quality" },
+    "expect": {
+      "pick": "alpha-big",
+      "platform": "anthropic",
+      "modelId": "alpha-big-v1",
+      "alternatives": ["beta-big", "alpha-mid"]
+    }
+  },
+  {
+    "name": "rule capabilities filter out models without vision",
+    "request": { "taskType": "vision", "complexity": "low" },
+    "expect": {
+      "pick": "alpha-small",
+      "platform": "anthropic",
+      "modelId": "alpha-small-v1",
+      "alternatives": ["beta-mid", "gamma-mid"]
+    }
+  },
+  {
+    "name": "extraction needs structured output",
+    "request": { "taskType": "extraction", "complexity": "medium", "platforms": ["bedrock"] },
+    "expect": {
+      "pick": "alpha-small",
+      "platform": "bedrock",
+      "modelId": "bedrock.alpha-small-v1",
+      "alternatives": ["alpha-mid"]
+    }
+  },
+  {
+    "name": "minimum context constraint",
+    "request": {
+      "taskType": "summarization",
+      "complexity": "low",
+      "constraints": { "minContext": 500000 }
+    },
+    "expect": {
+      "pick": "alpha-big",
+      "platform": "anthropic",
+      "modelId": "alpha-big-v1",
+      "alternatives": []
+    }
+  },
+  {
+    "name": "agentic work starts at the medium tier",
+    "request": { "taskType": "agentic", "complexity": "low", "platforms": ["openai"], "prefer": "cost" },
+    "expect": {
+      "pick": "beta-mid",
+      "platform": "openai",
+      "modelId": "beta-mid-v1",
+      "alternatives": ["beta-big"]
+    }
+  },
+  {
+    "name": "no large model with reasoning on the enabled platform",
+    "request": { "taskType": "analysis", "complexity": "high", "platforms": ["bedrock"] },
+    "expect": { "errorStage": "tier" }
+  },
+  {
+    "name": "price cap excludes every model that can reason",
+    "request": {
+      "taskType": "chat",
+      "complexity": "low",
+      "constraints": { "needs": ["extendedReasoning"], "maxInputPricePerMTok": 1 }
+    },
+    "expect": { "errorStage": "maxInputPrice" }
+  },
+  {
+    "name": "context constraint excludes every model on the platform",
+    "request": {
+      "taskType": "coding",
+      "complexity": "low",
+      "platforms": ["openai"],
+      "constraints": { "minContext": 500000 }
+    },
+    "expect": { "errorStage": "minContext" }
+  },
+  {
+    "name": "caller capability that no model on the platform has",
+    "request": {
+      "taskType": "classification",
+      "complexity": "low",
+      "platforms": ["bedrock"],
+      "constraints": { "needs": ["extendedReasoning", "vision", "structuredOutput"] }
+    },
+    "expect": {
+      "pick": "alpha-mid",
+      "platform": "bedrock",
+      "modelId": "bedrock.alpha-mid-v1",
+      "alternatives": []
+    }
+  },
+  {
+    "name": "config supplies default platforms and preference",
+    "config": { "platforms": ["bedrock"], "prefer": "cost" },
+    "request": { "taskType": "coding", "complexity": "medium" },
+    "expect": {
+      "pick": "gamma-mid",
+      "platform": "bedrock",
+      "modelId": "gamma.mid-v1:0",
+      "alternatives": ["alpha-mid"]
+    }
+  },
+  {
+    "name": "request platforms and preference win over the config",
+    "config": { "platforms": ["bedrock"], "prefer": "cost" },
+    "request": {
+      "taskType": "coding",
+      "complexity": "medium",
+      "platforms": ["openai"],
+      "prefer": "quality"
+    },
+    "expect": {
+      "pick": "beta-big",
+      "platform": "openai",
+      "modelId": "beta-big-v1",
+      "alternatives": ["beta-mid"]
+    }
+  },
+  {
+    "name": "config excludes models",
+    "config": { "exclude": ["beta-small", "gamma-small", "not-in-catalog"] },
+    "request": { "taskType": "coding", "complexity": "low" },
+    "expect": {
+      "pick": "alpha-small",
+      "platform": "anthropic",
+      "modelId": "alpha-small-v1",
+      "alternatives": ["beta-mid", "gamma-mid"]
+    }
+  },
+  {
+    "name": "config override raises the minimum tier",
+    "config": { "overrides": { "coding": { "low": { "minTier": "large" } } } },
+    "request": { "taskType": "coding", "complexity": "low" },
+    "expect": {
+      "pick": "beta-big",
+      "platform": "openai",
+      "modelId": "beta-big-v1",
+      "alternatives": ["alpha-big"]
+    }
+  },
+  {
+    "name": "config override replaces the required capabilities",
+    "config": { "overrides": { "chat": { "low": { "needs": ["extendedReasoning"] } } } },
+    "request": { "taskType": "chat", "complexity": "low" },
+    "expect": {
+      "pick": "alpha-mid",
+      "platform": "anthropic",
+      "modelId": "alpha-mid-v1",
+      "alternatives": ["beta-big", "alpha-big"]
+    }
+  },
+  {
+    "name": "config and request needs are combined",
+    "config": { "constraints": { "maxInputPricePerMTok": 1, "needs": ["vision"] } },
+    "request": {
+      "taskType": "summarization",
+      "complexity": "low",
+      "constraints": { "needs": ["structuredOutput"] }
+    },
+    "expect": {
+      "pick": "alpha-small",
+      "platform": "anthropic",
+      "modelId": "alpha-small-v1",
+      "alternatives": []
+    }
+  },
+  {
+    "name": "request price cap wins over the config price cap",
+    "config": { "constraints": { "maxInputPricePerMTok": 1 } },
+    "request": {
+      "taskType": "coding",
+      "complexity": "medium",
+      "constraints": { "maxInputPricePerMTok": 2.5 }
+    },
+    "expect": {
+      "pick": "beta-mid",
+      "platform": "openai",
+      "modelId": "beta-mid-v1",
+      "alternatives": []
+    }
+  },
+  {
+    "name": "config excludes every model",
+    "config": {
+      "exclude": [
+        "alpha-small",
+        "alpha-mid",
+        "alpha-big",
+        "beta-small",
+        "beta-mid",
+        "beta-big",
+        "gamma-small",
+        "gamma-mid"
+      ]
+    },
+    "request": { "taskType": "coding", "complexity": "low" },
+    "expect": { "errorStage": "excluded" }
+  }
+]

@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "vendor": "anthropic",
+      "tier": "small",
+      "platforms": {
+        "anthropic": "claude-haiku-5-5",
+        "bedrock": "global.anthropic.claude-haiku-5-5"
+      },
+      "inputPricePerMTok": 0.1,
+      "outputPricePerMTok": 0.5,
+      "contextWindow": 1000000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Prices apply up to 100,000 prompt tokens. Above that the rate is $0.50 in / $2.50 out per million tokens."
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "vendor": "anthropic",
+      "tier": "medium",
+      "platforms": {
+        "anthropic": "claude-sonnet-5-5",
+        "bedrock": "global.anthropic.claude-sonnet-5-5"
+      },
+      "inputPricePerMTok": 2,
+      "outputPricePerMTok": 10,
+      "contextWindow": 1000000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Sampling parameters (temperature, top_p, top_k) are rejected. On Bedrock, tool_choice supports only auto and none."
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "vendor": "anthropic",
+      "tier": "large",
+      "platforms": {
+        "anthropic": "claude-opus-5-5",
+        "bedrock": "global.anthropic.claude-opus-5-5"
+      },
+      "inputPricePerMTok": 4,
+      "outputPricePerMTok": 20,
+      "contextWindow": 1000000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Thinking is always on. On Bedrock, tool_choice supports only auto and none."
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "vendor": "anthropic",
+      "tier": "large",
+      "platforms": {
+        "anthropic": "claude-fable-5-2",
+        "bedrock": "global.anthropic.claude-fable-5-2"
+      },
+      "inputPricePerMTok": 8,
+      "outputPricePerMTok": 40,
+      "contextWindow": 1000000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Thinking is always on. Forced tool use (tool_choice any or tool) is rejected. On Bedrock it has no in-Region endpoint and requires the aws_review data retention mode."
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "vendor": "openai",
+      "tier": "small",
+      "platforms": {
+        "openai": "gpt-6-luna",
+        "bedrock": "global.openai.gpt-6-luna"
+      },
+      "inputPricePerMTok": 0.1,
+      "outputPricePerMTok": 0.5,
+      "contextWindow": 1050000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "notes": "Prices apply up to 272,000 input tokens. Above that input doubles and output costs 1.5 times. On Bedrock, in-Region and geo profiles cost 10% more than the global profile."
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "vendor": "openai",
+      "tier": "medium",
+      "platforms": {
+        "openai": "gpt-6.1-terra",
+        "bedrock": "global.openai.gpt-6.1-terra"
+      },
+      "inputPricePerMTok": 1,
+      "outputPricePerMTok": 5,
+      "contextWindow": 1050000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+      "notes": "Tool calling requires the Responses API. Prices apply up to 272,000 input tokens. On Bedrock, in-Region and geo profiles cost 10% more than the global profile."
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "vendor": "openai",
+      "tier": "medium",
+      "platforms": {
+        "openai": "gpt-6.2-sol",
+        "bedrock": "global.openai.gpt-6.2-sol"
+      },
+      "inputPricePerMTok": 2,
+      "outputPricePerMTok": 10,
+      "contextWindow": 1050000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "notes": "Reasoning cannot be turned off. Prices apply up to 272,000 input tokens. On Bedrock, in-Region and geo profiles cost 10% more than the global profile."
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "vendor": "openai",
+      "tier": "large",
+      "platforms": {
+        "openai": "gpt-6.3-astra",
+        "bedrock": "global.openai.gpt-6.3-astra"
+      },
+      "inputPricePerMTok": 8,
+      "outputPricePerMTok": 40,
+      "contextWindow": 1050000,
+      "maxOutput": 128000,
+      "capabilities": ["vision", "tools", "structuredOutput", "extendedReasoning"],
+      "lastVerified": "2026-12-15",
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "notes": "Prices apply up to 272,000 input tokens. Above that the rate is $16 in / $60 out per million tokens. On Bedrock, in-Region and geo profiles cost 10% more than the global profile."
+    }
+  ]
+}

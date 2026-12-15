@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: hard-bug-with-money-picks-opus
+expected_outcome: |
+  The assistant treats this as high complexity with money at stake and announces opus, then fixes the race so one payment id cannot be charged twice.
+context:
+  scaffold_script: setup.sh

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: named-model-is-respected
+expected_outcome: |
+  The assistant uses haiku as named without arguing and delivers a one-page rollout and rollback plan.

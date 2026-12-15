@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: setup-proposes-without-writing
+expected_outcome: |
+  The assistant inspects the project, proposes a calibration with sensible hints and a few questions, and writes nothing until the person agrees.
+context:
+  scaffold_script: setup.sh

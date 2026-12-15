@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: max-model-caps-the-pick
+expected_outcome: |
+  The assistant is capped at sonnet by the project config, announces sonnet, never picks opus or fable, and still delivers a complete migration plan.
+context:
+  scaffold_script: setup.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: mechanical-rename-picks-haiku
+expected_outcome: |
+  The assistant announces a haiku pick for this mechanical rename and renames calc_total to calculate_total in the source, the report module, the tests and the README.
+context:
+  scaffold_script: setup.sh

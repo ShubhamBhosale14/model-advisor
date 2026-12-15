@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "tierOrder": ["small", "medium", "large"],
+  "complexityLevels": ["low", "medium", "high"],
+  "taskTypes": {
+    "coding": {
+      "description": "Writing, reviewing, refactoring or debugging code.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "medium", "needs": [] },
+      "high": { "minTier": "large", "needs": [] }
+    },
+    "analysis": {
+      "description": "Multi-step reasoning, research synthesis, planning or math.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "medium", "needs": [] },
+      "high": { "minTier": "large", "needs": ["extendedReasoning"] }
+    },
+    "summarization": {
+      "description": "Condensing documents, threads or transcripts.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "small", "needs": [] },
+      "high": { "minTier": "medium", "needs": [] }
+    },
+    "extraction": {
+      "description": "Pulling structured fields out of unstructured text.",
+      "low": { "minTier": "small", "needs": ["structuredOutput"] },
+      "medium": { "minTier": "small", "needs": ["structuredOutput"] },
+      "high": { "minTier": "medium", "needs": ["structuredOutput"] }
+    },
+    "classification": {
+      "description": "Assigning labels, routing, tagging or moderation.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "small", "needs": [] },
+      "high": { "minTier": "medium", "needs": [] }
+    },
+    "chat": {
+      "description": "Conversational assistants and question answering.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "medium", "needs": [] },
+      "high": { "minTier": "medium", "needs": [] }
+    },
+    "creative": {
+      "description": "Marketing copy, long-form writing, tone and style work.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "medium", "needs": [] },
+      "high": { "minTier": "large", "needs": [] }
+    },
+    "translation": {
+      "description": "Translating or localizing text between languages.",
+      "low": { "minTier": "small", "needs": [] },
+      "medium": { "minTier": "small", "needs": [] },
+      "high": { "minTier": "medium", "needs": [] }
+    },
+    "agentic": {
+      "description": "Multi-step tool use, autonomous workflows and orchestration.",
+      "low": { "minTier": "medium", "needs": ["tools"] },
+      "medium": { "minTier": "medium", "needs": ["tools"] },
+      "high": { "minTier": "large", "needs": ["tools"] }
+    },
+    "vision": {
+      "description": "Understanding images, screenshots, charts or scanned documents.",
+      "low": { "minTier": "small", "needs": ["vision"] },
+      "medium": { "minTier": "medium", "needs": ["vision"] },
+      "high": { "minTier": "large", "needs": ["vision"] }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: project-hint-raises-the-pick
+expected_outcome: |
+  The assistant follows the project hint that billing work is high complexity, announces opus, and makes send_invoice skip customers without an email.
+context:
+  scaffold_script: setup.sh

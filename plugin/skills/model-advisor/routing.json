@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "tiers": ["haiku", "sonnet", "opus", "fable"],
+  "levels": ["low", "medium", "high"],
+  "types": {
+    "coding": {
+      "summary": "code or a change to code, including tests, build and infrastructure definitions, queries, code review and debugging",
+      "low": "haiku",
+      "medium": "sonnet",
+      "high": "opus"
+    },
+    "analysis": {
+      "summary": "a conclusion, plan, design or calculation that takes multi-step reasoning",
+      "low": "haiku",
+      "medium": "sonnet",
+      "high": "opus"
+    },
+    "summarization": {
+      "summary": "a shorter version of material you were given",
+      "low": "haiku",
+      "medium": "haiku",
+      "high": "sonnet"
+    },
+    "extraction": {
+      "summary": "structured fields pulled out of unstructured input",
+      "low": "haiku",
+      "medium": "haiku",
+      "high": "sonnet"
+    },
+    "classification": {
+      "summary": "labels, routing or triage decisions over items",
+      "low": "haiku",
+      "medium": "haiku",
+      "high": "sonnet"
+    },
+    "chat": {
+      "summary": "answers and explanations with no artifact",
+      "low": "haiku",
+      "medium": "sonnet",
+      "high": "sonnet"
+    },
+    "creative": {
+      "summary": "prose where voice and style matter",
+      "low": "haiku",
+      "medium": "sonnet",
+      "high": "opus"
+    },
+    "translation": {
+      "summary": "text carried between human languages, or localized",
+      "low": "haiku",
+      "medium": "haiku",
+      "high": "sonnet"
+    },
+    "agentic": {
+      "summary": "a long autonomous run where the hard part is orchestrating many tools or steps",
+      "low": "sonnet",
+      "medium": "sonnet",
+      "high": "opus"
+    },
+    "vision": {
+      "summary": "work where the input that matters is an image, screenshot, chart or scan",
+      "low": "haiku",
+      "medium": "sonnet",
+      "high": "opus"
+    }
+  }
+}

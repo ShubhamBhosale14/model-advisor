@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: delegated-pieces-get-their-own-model
+expected_outcome: |
+  The assistant starts two subagents, sends the mechanical TODO listing to a haiku subagent, and returns both the TODO list and a five-bullet summary.
+context:
+  scaffold_script: setup.sh

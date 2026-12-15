@@ -1,0 +1,14 @@
+{
+  "name": "model-advisor",
+  "description": "The model-advisor plugin: routes each task and subagent to the smallest Claude model that does it well.",
+  "owner": {
+    "name": "Particle41"
+  },
+  "plugins": [
+    {
+      "name": "model-advisor",
+      "source": "./plugin",
+      "description": "Routes each task and subagent to the smallest Claude model that does it well, with per-project calibration."
+    }
+  ]
+}
