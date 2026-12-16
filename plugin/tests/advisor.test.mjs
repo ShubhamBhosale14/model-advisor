@@ -10,6 +10,7 @@ import {
   loadData, sanitizeConfig, sanitizeConfigText, cleanHint, mergeConfigs, resolveTable, pickModel, explainPick,
   renderTable, renderRules, renderHook, renderHookFitting, renderClaudeMd, renderSkillRegion, parsePolicy,
   findProjectFile, findProjectRoot, personalConfigPath, findBlock, applyBlock, removeBlock,
+  replaceBlock, refreshClaudeMdBlock,
 } from '../skills/model-advisor/scripts/advisor.mjs';
 
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'model-advisor');
@@ -73,6 +74,16 @@ describe('sanitizing', () => {
     assert.deepEqual(result.warnings, ['unknown key "colour" (ignored)']);
     assert.equal(result.config.prefer, 'cost');
     assert.equal('colour' in result.config, false);
+  });
+
+  test('refreshClaudeMd: a boolean passes, anything else is an error and is dropped', () => {
+    assert.deepEqual(S({ refreshClaudeMd: true }), { config: { refreshClaudeMd: true }, errors: [], warnings: [] });
+    assert.deepEqual(S({ refreshClaudeMd: false }).config, { refreshClaudeMd: false });
+    for (const value of ['true', 'yes', 1, 0, null, [], {}]) {
+      const result = S({ refreshClaudeMd: value, prefer: 'cost' });
+      assert.deepEqual(result.errors, ['refreshClaudeMd must be true or false'], JSON.stringify(value));
+      assert.deepEqual(result.config, { prefer: 'cost' });
+    }
   });
 
   test('invalid enum values are errors and are dropped', () => {
@@ -199,7 +210,10 @@ describe('merging', () => {
     assert.equal(m.maxModel, null);
     assert.deepEqual(m.exclude, []);
     assert.deepEqual(m.hints, []);
-    assert.deepEqual(m.settingSources, { prefer: 'default', announce: 'default', fable: 'default', maxModel: 'default' });
+    assert.equal(m.refreshClaudeMd, false);
+    assert.deepEqual(m.settingSources, {
+      prefer: 'default', announce: 'default', fable: 'default', maxModel: 'default', refreshClaudeMd: 'default',
+    });
   });
 
   test('prefer and announce: project beats personal beats default', () => {
@@ -228,6 +242,22 @@ describe('merging', () => {
     assert.equal(merge({ maxModel: 'opus' }, {}).maxModel, 'opus');
     assert.equal(merge({}, {}).maxModel, null);
     assert.equal(merge({ maxModel: 'haiku' }, { maxModel: 'opus' }).settingSources.maxModel, 'personal');
+  });
+
+  test('refreshClaudeMd: only the project file turns it on, a personal false turns it off', () => {
+    const both = (p, r) => {
+      const m = merge(p, r);
+      return [m.refreshClaudeMd, m.settingSources.refreshClaudeMd];
+    };
+    assert.deepEqual(both(null, { refreshClaudeMd: true }), [true, 'project']);
+    assert.deepEqual(both({}, { refreshClaudeMd: true }), [true, 'project']);
+    assert.deepEqual(both({ refreshClaudeMd: true }, { refreshClaudeMd: true }), [true, 'project']);
+    assert.deepEqual(both({ refreshClaudeMd: true }, null), [false, 'default']);
+    assert.deepEqual(both({ refreshClaudeMd: true }, {}), [false, 'default']);
+    assert.deepEqual(both({ refreshClaudeMd: true }, { refreshClaudeMd: false }), [false, 'project']);
+    assert.deepEqual(both({ refreshClaudeMd: false }, { refreshClaudeMd: true }), [false, 'personal']);
+    assert.deepEqual(both({ refreshClaudeMd: false }, {}), [false, 'personal']);
+    assert.deepEqual(both({ refreshClaudeMd: false }, { refreshClaudeMd: false }), [false, 'project']);
   });
 
   test('exclude is the union', () => {
@@ -365,6 +395,15 @@ describe('resolving', () => {
 
   test('settings that do not change anything keep the hash', () => {
     assert.equal(resolve(null, { prefer: 'balanced', version: 1 }).hash, resolve().hash);
+  });
+
+  test('refreshClaudeMd is carried through and changes neither the hash nor the block', () => {
+    const on = resolve(null, { refreshClaudeMd: true });
+    assert.equal(on.refreshClaudeMd, true);
+    assert.equal(resolve().refreshClaudeMd, false);
+    assert.equal(on.hash, resolve().hash);
+    assert.equal(renderClaudeMd(data, on), renderClaudeMd(data, resolve()));
+    assert.equal(renderHook(data, on, {}), renderHook(data, resolve(), {}));
   });
 
   test('the policy text is part of the hash', () => {
@@ -567,6 +606,19 @@ describe('rendering', () => {
     assert.ok(rules(resolve()).indexOf('- Team or one agent:') > rules(resolve()).indexOf('**4. Act on it.**'));
   });
 
+  test('the refreshed note names the file, asks for one mention and stays short', () => {
+    const note = data.policy['note.refreshed'];
+    assert.ok(note.includes('{{FILE}}'), 'the note must name the file through {{FILE}}');
+    assert.match(note, /once/);
+    assert.match(note, /committed/);
+    assert.match(note, /refreshClaudeMd/);
+    assert.match(note, /Do nothing else about it\.$/);
+    const filled = note.replaceAll('{{FILE}}', '.claude/CLAUDE.md');
+    assert.equal(filled.includes('{{'), false);
+    assert.equal(filled.includes('\n'), false);
+    assert.ok(filled.length <= 420, `the note has ${filled.length} characters, the limit is 420`);
+  });
+
   test('claude-md block layout', () => {
     const res = resolve();
     const block = renderClaudeMd(data, res);
@@ -697,5 +749,92 @@ describe('CLAUDE.md block helpers', () => {
     assert.equal(removeBlock(`top\n\n${block}\n`), 'top\n');
     assert.equal(removeBlock(`${block}\n\nbottom\n`), 'bottom\n');
     assert.equal(removeBlock('no block'), null);
+  });
+
+  test('replaceBlock swaps the block and nothing else', () => {
+    const next = block.replace('abc123', 'def456').replace('body', 'new\nbody');
+    assert.equal(replaceBlock(`top\n\n${block}\n\nbottom\n`, next), `top\n\n${next}\n\nbottom\n`);
+    assert.equal(replaceBlock(`top\n${block}\ntail without newline`, next), `top\n${next}\ntail without newline`);
+    assert.equal(replaceBlock(`top\n\n${block}`, next), `top\n\n${next}`, 'no newline is added at the end of the file');
+    assert.equal(replaceBlock(`${block}\n\n\n`, next), `${next}\n\n\n`, 'blank lines at the end stay');
+    assert.equal(replaceBlock(`x\n${block}\n`, block), `x\n${block}\n`);
+    assert.equal(replaceBlock('no block here\n', next), null);
+  });
+
+  test('replaceBlock keeps CRLF line endings', () => {
+    const crlf = (s) => s.replace(/\n/g, '\r\n');
+    const next = block.replace('abc123', 'def456').replace('body', 'new\nbody');
+    const result = replaceBlock(crlf(`top\n\n${block}\n\nbottom\n`), next);
+    assert.equal(result, crlf(`top\n\n${next}\n\nbottom\n`));
+    assert.equal(/[^\r]\n/.test(result), false, 'a bare LF was written into a CRLF file');
+    assert.equal(replaceBlock(crlf(`top\n${block}`), next), crlf(`top\n${next}`));
+  });
+
+  test('refreshClaudeMdBlock rewrites the file and leaves no temporary file', (t) => {
+    const dir = tempDir(t);
+    const file = path.join(dir, 'CLAUDE.md');
+    const next = block.replace('abc123', 'def456');
+    fs.writeFileSync(file, `top\n\n${block}\n\nbottom\n`);
+    assert.equal(refreshClaudeMdBlock(dir, file, next), 'written');
+    assert.equal(fs.readFileSync(file, 'utf8'), `top\n\n${next}\n\nbottom\n`);
+    assert.equal(refreshClaudeMdBlock(dir, file, next), 'unchanged');
+    assert.equal(fs.readFileSync(file, 'utf8'), `top\n\n${next}\n\nbottom\n`);
+    assert.deepEqual(fs.readdirSync(dir), ['CLAUDE.md']);
+  });
+
+  test('refreshClaudeMdBlock keeps the file mode', { skip: process.platform === 'win32' }, (t) => {
+    const dir = tempDir(t);
+    const file = path.join(dir, 'CLAUDE.md');
+    fs.writeFileSync(file, `${block}\n`);
+    fs.chmodSync(file, 0o640);
+    assert.equal(refreshClaudeMdBlock(dir, file, block.replace('abc123', 'def456')), 'written');
+    assert.equal(fs.statSync(file).mode & 0o777, 0o640);
+  });
+
+  test('refreshClaudeMdBlock refuses a file with no block, a folder, a large file and bytes that are not UTF-8', (t) => {
+    const dir = tempDir(t);
+    const file = path.join(dir, 'CLAUDE.md');
+    const next = block.replace('abc123', 'def456');
+
+    fs.writeFileSync(file, '# No block\n');
+    assert.throws(() => refreshClaudeMdBlock(dir, file, next), /no Model selection section/);
+    assert.equal(fs.readFileSync(file, 'utf8'), '# No block\n');
+
+    assert.throws(() => refreshClaudeMdBlock(dir, path.join(dir, 'missing.md'), next));
+    fs.mkdirSync(path.join(dir, 'folder.md'));
+    assert.throws(() => refreshClaudeMdBlock(dir, path.join(dir, 'folder.md'), next), /not a regular file/);
+
+    const big = `${block}\n${'x'.repeat(1024 * 1024)}`;
+    fs.writeFileSync(file, big);
+    assert.throws(() => refreshClaudeMdBlock(dir, file, next), /larger than 1048576 bytes/);
+    assert.equal(fs.readFileSync(file, 'utf8'), big);
+
+    const bytes = Buffer.concat([Buffer.from(`${block}\n`), Buffer.from([0xff, 0xfe, 0x0a])]);
+    fs.writeFileSync(file, bytes);
+    assert.throws(() => refreshClaudeMdBlock(dir, file, next), /not valid UTF-8/);
+    assert.ok(fs.readFileSync(file).equals(bytes));
+
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['CLAUDE.md', 'folder.md']);
+  });
+
+  test('refreshClaudeMdBlock refuses a symbolic link and a file reached through one', (t) => {
+    const dir = tempDir(t);
+    const real = path.join(dir, 'real');
+    const root = path.join(dir, 'root');
+    fs.mkdirSync(real);
+    fs.mkdirSync(root);
+    const target = path.join(real, 'CLAUDE.md');
+    fs.writeFileSync(target, `${block}\n`);
+    try {
+      fs.symlinkSync(target, path.join(root, 'CLAUDE.md'));
+      fs.symlinkSync(real, path.join(root, '.claude'), 'dir');
+    } catch (err) {
+      t.skip(`cannot create symbolic links here (${err.code})`);
+      return;
+    }
+    const next = block.replace('abc123', 'def456');
+    assert.throws(() => refreshClaudeMdBlock(root, path.join(root, 'CLAUDE.md'), next), /not a regular file/);
+    assert.throws(() => refreshClaudeMdBlock(root, path.join(root, '.claude', 'CLAUDE.md'), next), /symbolic link/);
+    assert.equal(fs.readFileSync(target, 'utf8'), `${block}\n`);
   });
 });

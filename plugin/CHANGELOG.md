@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+Opt-in refresh of the `CLAUDE.md` section.
+
+- New setting `refreshClaudeMd` for the project's `.model-advisor.json` (default `false`). When it is `true` and `CLAUDE.md` already holds a "Model selection" section that is out of date, the session hook rewrites that section at session start, resume or clear, and Claude mentions once that the file changed and should be committed.
+- The hook stays read-only unless a project turns this on. It never adds the section, never changes text outside it, keeps line endings, and leaves the file alone when it is a symbolic link, read-only, not valid UTF-8, larger than 1 MB, or when a config file has errors. It does not write on compaction or inside subagents.
+- Only a project file can turn the refresh on. `"refreshClaudeMd": false` in the personal file turns it off everywhere.
+- `/model-advisor:setup` offers the setting as a question of its own, after you agree to add the section to `CLAUDE.md`.
+- `advisor.mjs validate` rejects a value that is not `true` or `false`, and `advisor.mjs resolve --json` reports the setting and where it came from. `claude-md --write`, `--check` and `--remove` are unchanged.
+- One new eval case: a project that opted in gets its out-of-date section rewritten by the hook.
+- `policy.md` gained a section for the new note, so a "Model selection" section written by an earlier version is reported as out of date once, although the rules did not change. Refresh it with `advisor.mjs claude-md --write`, or turn the new setting on.
+
 ## 1.1.0
 
 One agent or a team.

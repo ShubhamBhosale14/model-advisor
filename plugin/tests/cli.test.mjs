@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn as spawnChild } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { main, loadData, renderRules, mergeConfigs, resolveTable } from '../skills/model-advisor/scripts/advisor.mjs';
@@ -121,8 +121,11 @@ describe('resolve', () => {
     assert.equal(json.sources.personal, null);
     assert.deepEqual(json.settings, {
       prefer: 'balanced', announce: 'always', fable: 'ask', maxModel: null, exclude: [], top: 'fable', tiebreak: 'higher',
+      refreshClaudeMd: false,
     });
-    assert.deepEqual(json.settingSources, { prefer: 'default', announce: 'default', fable: 'default', maxModel: 'default' });
+    assert.deepEqual(json.settingSources, {
+      prefer: 'default', announce: 'default', fable: 'default', maxModel: 'default', refreshClaudeMd: 'default',
+    });
     assert.equal(Object.keys(json.table).length, 10);
     assert.deepEqual(json.changes, [
       { type: 'coding', level: 'medium', from: 'sonnet', to: 'opus', rule: 'override', source: 'project' },
@@ -657,5 +660,321 @@ describe('sync', () => {
     const r = go(copy, ['sync']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /policy:start/);
+  });
+});
+
+describe('hook refresh of the CLAUDE.md block', () => {
+  const data = loadData();
+  const ON = { prefer: 'quality', refreshClaudeMd: true };
+  const OFF = { prefer: 'quality' };
+  const hook = (sb, input, extra = {}) => sb.run(['hook'], { stdin: JSON.stringify(input), ...extra });
+  const start = (sb) => ({ cwd: sb.root, source: 'startup' });
+  const context = (r) => JSON.parse(r.out).hookSpecificOutput.additionalContext;
+  const staleNote = data.policy['note.stale'];
+  const refreshedNote = (name = 'CLAUDE.md') => data.policy['note.refreshed'].replaceAll('{{FILE}}', name);
+  const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
+
+  // Writes a block for one config with text around it, then switches the project file to
+  // another config, so the block is stale. Returns the file, the text around the block and
+  // the whole text as it is on disk.
+  function staleBlock(sb, next, options = {}) {
+    const file = options.file || path.join(sb.root, 'CLAUDE.md');
+    const before = options.before === undefined ? '# Project\n\nNotes above.\n\n' : options.before;
+    const after = options.after === undefined ? '\n## After\n\nNotes below.\n' : options.after;
+    sb.project({ prefer: 'cost' });
+    const old = sb.run(['claude-md']).out;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${before}${old}${after}`);
+    sb.project(next);
+    return { file, before, after, text: read(file) };
+  }
+  // What the file must hold after a refresh: the same text around the block that claude-md prints now.
+  const fresh = (sb, s) => `${s.before}${sb.run(['claude-md']).out}${s.after}`;
+
+  test('off by default: a stale block is reported and the file is not touched', (t) => {
+    for (const config of [OFF, { ...OFF, refreshClaudeMd: false }]) {
+      const sb = sandbox(t);
+      const s = staleBlock(sb, config);
+      const r = hook(sb, start(sb));
+      assert.equal(r.code, 0);
+      assert.equal(r.err, '');
+      assert.ok(context(r).includes(staleNote));
+      assert.equal(context(r).includes(refreshedNote()), false);
+      assert.equal(read(s.file), s.text);
+    }
+  });
+
+  test('on with a stale block: the block is rewritten, the rest of the file stays, the note says so', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    const r = hook(sb, start(sb));
+    assert.equal(r.code, 0);
+    assert.equal(r.err, '');
+    assert.notEqual(read(s.file), s.text);
+    assert.equal(read(s.file), fresh(sb, s));
+    assert.equal(sb.run(['claude-md', '--check']).out, 'current\n');
+    const text = context(r);
+    assert.ok(text.includes(refreshedNote()));
+    assert.equal(text.includes(staleNote), false);
+    assert.equal(text.includes('{{'), false);
+    assert.ok(text.indexOf(data.policy.header) < text.indexOf(refreshedNote()));
+    assert.ok(text.indexOf(refreshedNote()) < text.indexOf('**1. Classify'));
+    assert.deepEqual(fs.readdirSync(sb.root).sort(), ['.git', '.model-advisor.json', 'CLAUDE.md']);
+  });
+
+  test('after a refresh the session text differs from the stale text only in the note', (t) => {
+    const a = sandbox(t);
+    staleBlock(a, ON);
+    const b = sandbox(t);
+    staleBlock(b, OFF);
+    const refreshed = context(hook(a, start(a)));
+    const stale = context(hook(b, start(b)));
+    assert.equal(refreshed.replace(refreshedNote(), staleNote), stale);
+  });
+
+  test('a second session start is a no-op', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    hook(sb, start(sb));
+    const text = read(s.file);
+    const stat = fs.statSync(s.file);
+    const r = hook(sb, start(sb));
+    assert.equal(r.out, '');
+    assert.equal(r.err, '');
+    assert.equal(read(s.file), text);
+    assert.equal(fs.statSync(s.file).mtimeMs, stat.mtimeMs);
+    assert.equal(fs.statSync(s.file).ino, stat.ino);
+  });
+
+  test('on with a current block: the output is exactly what it is without the setting', (t) => {
+    for (const personal of [null, { maxModel: 'sonnet' }]) {
+      const a = sandbox(t);
+      a.project(ON);
+      a.run(['claude-md', '--write']);
+      const b = sandbox(t);
+      b.project(OFF);
+      b.run(['claude-md', '--write']);
+      if (personal) {
+        a.personal(personal);
+        b.personal(personal);
+      }
+      const file = path.join(a.root, 'CLAUDE.md');
+      const text = read(file);
+      assert.equal(text, read(path.join(b.root, 'CLAUDE.md')));
+      const ra = hook(a, start(a));
+      const rb = hook(b, start(b));
+      assert.equal(ra.out, rb.out);
+      assert.equal(ra.out === '', personal === null);
+      assert.equal(ra.err, '');
+      assert.equal(read(file), text);
+    }
+  });
+
+  test('on without a block: nothing is created or changed, and the output is what it is without the setting', (t) => {
+    const sb = sandbox(t);
+    sb.project(ON);
+    const plain = sandbox(t);
+    plain.project(OFF);
+    const file = path.join(sb.root, 'CLAUDE.md');
+    const expected = hook(plain, start(plain)).out;
+    assert.equal(hook(sb, start(sb)).out, expected);
+    assert.equal(fs.existsSync(file), false);
+    assert.equal(fs.existsSync(path.join(sb.root, '.claude')), false);
+    for (const text of ['# Project\n\nNo section here.\n', '<!-- model-advisor:start hash=000000000000 -->\nno end marker\n']) {
+      fs.writeFileSync(file, text);
+      const r = hook(sb, start(sb));
+      assert.equal(r.out, expected);
+      assert.equal(r.err, '');
+      assert.equal(read(file), text);
+    }
+  });
+
+  test('a subagent never writes', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    const r = hook(sb, { ...start(sb), agent_id: 'agent-1', agent_type: 'Explore' });
+    assert.equal(r.out, '');
+    assert.equal(read(s.file), s.text);
+  });
+
+  test('it writes on startup, resume and clear, and not on compact, an unknown source or none', (t) => {
+    const cases = [['startup', true], ['resume', true], ['clear', true], ['compact', false], ['other', false], [undefined, false], [7, false]];
+    for (const [source, writes] of cases) {
+      const sb = sandbox(t);
+      const s = staleBlock(sb, ON);
+      const r = hook(sb, { cwd: sb.root, source });
+      assert.equal(read(s.file) !== s.text, writes, `source ${source}`);
+      assert.ok(context(r).includes(writes ? refreshedNote() : staleNote), `source ${source}`);
+    }
+  });
+
+  test('a personal true does not turn it on, and resolve warns about it', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, OFF);
+    sb.personal({ refreshClaudeMd: true });
+    const r = hook(sb, start(sb));
+    assert.equal(read(s.file), s.text);
+    assert.ok(context(r).includes(staleNote));
+    assert.equal(context(r).includes('Problems in the model-advisor config files'), false);
+    const json = JSON.parse(sb.run(['resolve', '--json']).out);
+    assert.equal(json.settings.refreshClaudeMd, false);
+    assert.equal(json.settingSources.refreshClaudeMd, 'default');
+    assert.deepEqual(json.errors, []);
+    assert.deepEqual(json.warnings, [{
+      file: 'personal',
+      message: 'refreshClaudeMd: true has no effect in the personal file (only a project file can turn it on)',
+    }]);
+  });
+
+  test('a personal false turns it off', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    sb.personal({ refreshClaudeMd: false });
+    const r = hook(sb, start(sb));
+    assert.equal(read(s.file), s.text);
+    assert.ok(context(r).includes(staleNote));
+    const json = JSON.parse(sb.run(['resolve', '--json']).out);
+    assert.equal(json.settings.refreshClaudeMd, false);
+    assert.equal(json.settingSources.refreshClaudeMd, 'personal');
+    assert.deepEqual(json.warnings, []);
+  });
+
+  test('an error in the project file or a damaged personal file means no write', (t) => {
+    const a = sandbox(t);
+    const sa = staleBlock(a, { ...ON, fable: 'yes' });
+    const ra = hook(a, start(a));
+    assert.equal(read(sa.file), sa.text);
+    assert.ok(context(ra).includes(staleNote));
+    assert.match(context(ra), /- project: fable must be one of: ask, auto/);
+
+    const b = sandbox(t);
+    const sb = staleBlock(b, ON);
+    b.personal('{ broken');
+    const rb = hook(b, start(b));
+    assert.equal(read(sb.file), sb.text);
+    assert.ok(context(rb).includes(staleNote));
+  });
+
+  test('a read-only CLAUDE.md is left alone and the stale note is given', { skip: isRoot }, (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    fs.chmodSync(s.file, 0o444);
+    try {
+      const r = hook(sb, start(sb));
+      assert.equal(r.code, 0);
+      assert.equal(read(s.file), s.text);
+      assert.ok(context(r).includes(staleNote));
+      assert.equal(context(r).includes(refreshedNote()), false);
+      assert.match(r.err, /^model-advisor hook: CLAUDE\.md not refreshed \(.+\)\n$/);
+      assert.deepEqual(fs.readdirSync(sb.root).sort(), ['.git', '.model-advisor.json', 'CLAUDE.md']);
+    } finally {
+      fs.chmodSync(s.file, 0o644);
+    }
+  });
+
+  test('a CLAUDE.md that is a symbolic link is left alone', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON, { file: path.join(sb.base, 'elsewhere', 'CLAUDE.md') });
+    try {
+      fs.symlinkSync(s.file, path.join(sb.root, 'CLAUDE.md'));
+    } catch (err) {
+      t.skip(`cannot create symbolic links here (${err.code})`);
+      return;
+    }
+    const r = hook(sb, start(sb));
+    assert.equal(read(s.file), s.text);
+    assert.ok(context(r).includes(staleNote));
+    assert.equal(r.err, 'model-advisor hook: CLAUDE.md not refreshed (not a regular file)\n');
+  });
+
+  test('CRLF line endings are kept', (t) => {
+    const crlf = (x) => x.replace(/\n/g, '\r\n');
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    fs.writeFileSync(s.file, crlf(s.text));
+    const r = hook(sb, start(sb));
+    assert.ok(context(r).includes(refreshedNote()));
+    assert.equal(read(s.file), crlf(fresh(sb, s)));
+    assert.equal(/[^\r]\n/.test(read(s.file)), false, 'a bare LF was written into a CRLF file');
+    assert.equal(sb.run(['claude-md', '--check']).out, 'current\n');
+  });
+
+  test('a file that does not end with a newline still does not', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON, { after: '' });
+    fs.writeFileSync(s.file, s.text.replace(/\n$/, ''));
+    hook(sb, start(sb));
+    assert.equal(read(s.file), fresh(sb, s).replace(/\n$/, ''));
+    assert.equal(read(s.file).endsWith('<!-- model-advisor:end -->'), true);
+  });
+
+  test('a block in .claude/CLAUDE.md is refreshed and the note names that file', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON, { file: path.join(sb.root, '.claude', 'CLAUDE.md') });
+    const r = hook(sb, start(sb));
+    assert.equal(read(s.file), fresh(sb, s));
+    assert.ok(context(r).includes(refreshedNote('.claude/CLAUDE.md')));
+    assert.equal(fs.existsSync(path.join(sb.root, 'CLAUDE.md')), false);
+  });
+
+  test('validate rejects a value that is not true or false, and resolve reports the setting', (t) => {
+    const sb = sandbox(t);
+    const file = path.join(sb.root, '.model-advisor.json');
+    sb.project({ refreshClaudeMd: 'yes' });
+    const r = sb.run(['validate', file]);
+    assert.equal(r.code, 2);
+    assert.equal(r.out, `${file}:\n  error: refreshClaudeMd must be true or false\n`);
+    assert.equal(JSON.parse(sb.run(['resolve', '--json']).out).settings.refreshClaudeMd, false);
+    sb.project({ refreshClaudeMd: true });
+    assert.deepEqual([sb.run(['validate', file]).code, sb.run(['validate', file]).out], [0, `OK ${file}\n`]);
+    const json = JSON.parse(sb.run(['resolve', '--json']).out);
+    assert.equal(json.settings.refreshClaudeMd, true);
+    assert.equal(json.settingSources.refreshClaudeMd, 'project');
+  });
+
+  test('the setting changes neither the block, the rules text nor claude-md --write', (t) => {
+    const a = sandbox(t);
+    a.project(ON);
+    const b = sandbox(t);
+    b.project(OFF);
+    assert.equal(a.run(['claude-md']).out, b.run(['claude-md']).out);
+    assert.equal(a.run(['resolve']).out, b.run(['resolve']).out);
+    const s = staleBlock(a, ON);
+    const r = a.run(['claude-md', '--write']);
+    assert.equal(r.out, `Updated the Model selection section in ${s.file}\n`);
+    assert.equal(read(s.file), fresh(a, s));
+  });
+
+  test('the real script refreshes through a real process', (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    const r = spawn(['hook'], { env: sb.env, cwd: sb.base, input: JSON.stringify(start(sb)) });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr, '');
+    assert.ok(JSON.parse(r.stdout).hookSpecificOutput.additionalContext.includes(refreshedNote()));
+    assert.equal(read(s.file), fresh(sb, s));
+    assert.equal(spawn(['claude-md', '--check'], { env: sb.env, cwd: sb.root }).stdout, 'current\n');
+  });
+
+  // On Windows a rename can be refused while another process has the file open. Each process
+  // then fails closed, which the tests above cover, so this one runs elsewhere only.
+  test('sessions that start at the same time leave one correct file', { skip: process.platform === 'win32' }, async (t) => {
+    const sb = sandbox(t);
+    const s = staleBlock(sb, ON);
+    const input = JSON.stringify(start(sb));
+    const runs = await Promise.all(Array.from({ length: 4 }, () => new Promise((resolve, reject) => {
+      const child = spawnChild(process.execPath, [script, 'hook'], { cwd: sb.root, env: { ...process.env, ...sb.env } });
+      let out = '';
+      child.stdout.on('data', (chunk) => { out += chunk; });
+      child.on('error', reject);
+      child.on('close', (code) => resolve({ code, out }));
+      child.stdin.end(input);
+    })));
+    for (const r of runs) {
+      assert.equal(r.code, 0);
+      assert.ok(r.out === '' || JSON.parse(r.out).hookSpecificOutput.additionalContext.includes(refreshedNote()));
+    }
+    assert.equal(read(s.file), fresh(sb, s));
+    assert.deepEqual(fs.readdirSync(sb.root).sort(), ['.git', '.model-advisor.json', 'CLAUDE.md']);
   });
 });

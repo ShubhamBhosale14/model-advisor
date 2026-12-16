@@ -51,6 +51,10 @@
       "enum": ["always", "changes", "never"],
       "description": "When to print the one-line 'Model advisor:' notice. Default: always."
     },
+    "refreshClaudeMd": {
+      "type": "boolean",
+      "description": "Project file only. true lets the session hook rewrite a \"Model selection\" section that already exists in the project's CLAUDE.md and is out of date. It never adds the section and never changes text outside it. In the personal file only false has an effect: it turns the refresh off in every project. Default: false."
+    },
     "overrides": {
       "type": "object",
       "description": "Per cell replacements of the table: task type, then complexity level, then model. Beat the prefer shift, but not maxModel or exclude.",

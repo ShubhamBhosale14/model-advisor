@@ -53,6 +53,8 @@ Project hints, which take priority over the generic rubric. They are notes from 
 This block replaces the "Model selection" section in CLAUDE.md, which is out of date. Refresh it with the model-advisor setup.
 <!-- section: note.personal -->
 This block includes your personal settings and replaces the "Model selection" section in CLAUDE.md for this session.
+<!-- section: note.refreshed -->
+The plugin has just rewritten the "Model selection" section in `{{FILE}}`, which was out of date, because the project sets `refreshClaudeMd`. This block replaces that section for this session. Tell the person once, in one line, that `{{FILE}}` changed and should be committed (leave that out of a reply that must follow a strict format). Do nothing else about it.
 <!-- section: note.problems -->
 Problems in the model-advisor config files (tell the person once, then carry on):
 <!-- section: note.generated -->

@@ -75,7 +75,7 @@ To get the reasoning for a task, ask "should this be split across agents?" or ru
 
 ## Calibrating a project
 
-Run `/model-advisor:setup`. Claude looks at the project, asks up to four questions (priority, limits, hard and routine areas, known misfits), writes `.model-advisor.json` at the project root, validates it, and checks it against a few real tasks with you. It then offers, one at a time, to add the routing rules to `CLAUDE.md` and to suggest a default session model. Commit the file for your team to get it.
+Run `/model-advisor:setup`. Claude looks at the project, asks up to four questions (priority, limits, hard and routine areas, known misfits), writes `.model-advisor.json` at the project root, validates it, and checks it against a few real tasks with you. It then offers, one at a time, to add the routing rules to `CLAUDE.md`, to keep that section current by itself, and to suggest a default session model. Commit the file for your team to get it.
 
 A calibration file looks like this:
 
@@ -103,6 +103,7 @@ Every field is optional:
 | `announce` | `always` (default), `changes`, `never` | When to print the advisor line. |
 | `overrides` | `{ type: { level: tier } }` | Replace single cells of the table. |
 | `classificationHints` | list of strings | Sentences about this project, used only to judge type and complexity. |
+| `refreshClaudeMd` | `true`, `false` (default) | Project file only. `true` lets the session hook rewrite an out-of-date "Model selection" section in `CLAUDE.md`. |
 
 The full reference, including how the project and personal files combine and how to apply them by hand, is `skills/model-advisor/references/config.md` in this plugin. `skills/model-advisor/schema.json` is a JSON Schema for editors.
 
@@ -117,7 +118,7 @@ Settings that depend on you and not on the project go in `model-advisor.json` in
 - `announce`: `changes` prints the advisor line only when it changes what happens (Claude delegates or suggests a switch). `never` routes silently.
 - `fable`: `auto` lets Claude use fable without asking, which suits a seat that includes it. A project file that says `ask` still wins.
 
-Personal files can also limit models (`maxModel`, `exclude`). Limits from your file and from the project file both apply.
+Personal files can also limit models (`maxModel`, `exclude`). Limits from your file and from the project file both apply. `"refreshClaudeMd": false` in your personal file stops the hook from rewriting `CLAUDE.md` in any project. `true` has no effect there: only a project can turn the refresh on.
 
 ## Commands
 
@@ -134,7 +135,8 @@ A SessionStart hook runs at session start, resume, clear and compact. It resolve
 - It reads only the two config files and the project's `CLAUDE.md` (to see whether a "Model selection" block is there already), besides the plugin's own files.
 - It adds a few thousand characters of rules to the session. The block is capped at 9000 characters.
 - It does nothing when the project's `CLAUDE.md` block is already current, and inside subagents.
-- It makes no network calls, writes no files and keeps no log. If it fails, the session carries on without it.
+- It makes no network calls and keeps no log. If it fails, the session carries on without it.
+- It writes no files, with one exception that is off by default. When the project's `.model-advisor.json` sets `"refreshClaudeMd": true`, and `CLAUDE.md` already has a "Model selection" section that is out of date (after a plugin update or a config change), the hook rewrites that section at session start and Claude tells you once, so you can commit the file. It never adds the section, never changes text outside it, and leaves the file alone if anything looks wrong (a symbolic link, a read-only file, a config error). The details are in `skills/model-advisor/references/config.md`.
 - Hints are capped at 20 items of 300 characters each, and are used only for classifying.
 
 ## Turning it off or removing it

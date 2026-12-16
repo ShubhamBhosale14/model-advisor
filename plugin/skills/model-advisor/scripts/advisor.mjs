@@ -25,13 +25,18 @@ const HOOK_LIMIT = 9000;
 const PREFER_VALUES = ['cost', 'balanced', 'quality'];
 const FABLE_VALUES = ['ask', 'auto'];
 const ANNOUNCE_VALUES = ['always', 'changes', 'never'];
+// Session starts on which the hook may refresh the CLAUDE.md block. "compact" is left out:
+// it fires in the middle of a task, where a changed file would be a surprise.
+const REFRESH_SOURCES = ['startup', 'resume', 'clear'];
+const MAX_REFRESH_BYTES = 1024 * 1024;
 const KNOWN_KEYS = [
   '$schema', 'version', 'prefer', 'maxModel', 'exclude', 'fable', 'announce', 'overrides', 'classificationHints',
+  'refreshClaudeMd',
 ];
 const REQUIRED_SECTIONS = [
   'header', 'rules', 'footer', 'announce.always', 'announce.changes', 'announce.never',
   'fable.ask', 'fable.auto', 'fable.unavailable', 'hints.intro',
-  'note.stale', 'note.personal', 'note.problems', 'note.generated',
+  'note.stale', 'note.personal', 'note.refreshed', 'note.problems', 'note.generated',
 ];
 const RULES_PLACEHOLDERS = ['TIEBREAK', 'HINTS', 'TABLE', 'CALIBRATION', 'ANNOUNCE', 'FABLE'];
 
@@ -205,6 +210,10 @@ export function sanitizeConfig(raw, routing) {
     if (typeof raw[field] === 'string' && allowed.includes(raw[field])) config[field] = raw[field];
     else errors.push(`${field} must be one of: ${allowed.join(', ')}`);
   }
+  if ('refreshClaudeMd' in raw) {
+    if (typeof raw.refreshClaudeMd === 'boolean') config.refreshClaudeMd = raw.refreshClaudeMd;
+    else errors.push('refreshClaudeMd must be true or false');
+  }
   if ('exclude' in raw) {
     if (!Array.isArray(raw.exclude)) {
       errors.push(`exclude must be an array of models (${tiers.join(', ')})`);
@@ -348,6 +357,14 @@ export function mergeConfigs(personal, project, routing) {
     }
   }
 
+  // Only the project file can turn the CLAUDE.md refresh on. The personal file can only turn it off.
+  let refreshClaudeMd = R.refreshClaudeMd === true;
+  settingSources.refreshClaudeMd = R.refreshClaudeMd === undefined ? 'default' : 'project';
+  if (P.refreshClaudeMd === false) {
+    if (refreshClaudeMd || R.refreshClaudeMd === undefined) settingSources.refreshClaudeMd = 'personal';
+    refreshClaudeMd = false;
+  }
+
   const exclude = dedupe([...(R.exclude || []), ...(P.exclude || [])]);
 
   const overrides = {};
@@ -361,7 +378,7 @@ export function mergeConfigs(personal, project, routing) {
   }
 
   const hints = dedupe([...(R.classificationHints || []), ...(P.classificationHints || [])]).slice(0, MAX_HINTS);
-  return { prefer, announce, fable, maxModel, exclude, overrides, hints, settingSources };
+  return { prefer, announce, fable, maxModel, exclude, overrides, hints, refreshClaudeMd, settingSources };
 }
 
 // ---------------------------------------------------------------------------
@@ -455,6 +472,7 @@ export function resolveTable(routing, merged, policyHash = '') {
     fable: merged.fable,
     maxModel: merged.maxModel,
     exclude: merged.exclude,
+    refreshClaudeMd: merged.refreshClaudeMd,
     settingSources: merged.settingSources,
     hints: merged.hints,
     table, cells, changes, top, fableMode, tiebreak, overrideCount, warnings, hash,
@@ -642,6 +660,12 @@ export function analyze(data, env, cwd, projectOnly = false) {
   const merged = mergeConfigs(personal && personal.config, project && project.config, data.routing);
   const resolution = resolveTable(data.routing, merged, data.policyHash);
   const { errors, warnings } = toProblems([['project', project], ['personal', personal]]);
+  if (personal && personal.config.refreshClaudeMd === true) {
+    warnings.push({
+      file: 'personal',
+      message: 'refreshClaudeMd: true has no effect in the personal file (only a project file can turn it on)',
+    });
+  }
   return {
     projectRoot, project, personal, resolution, errors,
     warnings: [...warnings, ...resolution.warnings],
@@ -716,6 +740,69 @@ export function removeBlock(text) {
   if (blankBefore) before = before.slice(0, before.length - blankBefore[2].length);
   else after = after.replace(/^\r?\n/, '');
   return before + after;
+}
+
+// Replaces an existing block and changes nothing else. The new block takes the line ending of
+// the old start line, and the end of the old end line stays as it was (CRLF, LF or nothing).
+// Returns null when there is no block.
+export function replaceBlock(existing, block) {
+  const found = findBlock(existing);
+  if (!found) return null;
+  const startLineEnd = existing.indexOf('\n', found.start);
+  const eol = startLineEnd > 0 && existing[startLineEnd - 1] === '\r' ? '\r\n' : '\n';
+  const body = eol === '\n' ? block : block.replace(/\n/g, '\r\n');
+  let tail = '';
+  if (found.endsWithNewline) tail = existing.slice(found.end - 2, found.end) === '\r\n' ? '\r\n' : '\n';
+  return existing.slice(0, found.start) + body + tail + existing.slice(found.end);
+}
+
+// Windows can refuse a rename for a moment while a scanner or another reader holds the file.
+function renameWithRetry(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (attempt >= 4 || !['EPERM', 'EBUSY', 'EACCES'].includes(err && err.code)) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
+
+// Rewrites the block that file already holds. file must be a regular file inside root that is
+// not reached through a symbolic link, writable, valid UTF-8 and at most MAX_REFRESH_BYTES.
+// The new text goes to a temporary file beside it and is renamed into place, so a reader never
+// sees half a file, and two runs at once leave the same text. Never creates the file or a block.
+// Returns 'written' or 'unchanged'. Throws when a check or the write fails, and then the file
+// is as it was.
+export function refreshClaudeMdBlock(root, file, block) {
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile()) throw new AdvisorError('not a regular file');
+  if (stat.size > MAX_REFRESH_BYTES) throw new AdvisorError(`larger than ${MAX_REFRESH_BYTES} bytes`);
+  const expected = path.join(fs.realpathSync(root), path.relative(root, file));
+  if (fs.realpathSync(file) !== expected) throw new AdvisorError('reached through a symbolic link');
+  fs.accessSync(file, fs.constants.W_OK);
+  const raw = fs.readFileSync(file);
+  const existing = raw.toString('utf8');
+  if (!Buffer.from(existing, 'utf8').equals(raw)) throw new AdvisorError('not valid UTF-8');
+  const updated = replaceBlock(existing, block);
+  if (updated === null) throw new AdvisorError('no Model selection section');
+  if (updated === existing) return 'unchanged';
+  const mode = stat.mode & 0o777;
+  const temp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(temp, updated, { flag: 'wx', mode });
+    fs.chmodSync(temp, mode);
+    renameWithRetry(temp, file);
+  } catch (err) {
+    try {
+      fs.unlinkSync(temp);
+    } catch {
+      // Nothing to clean up.
+    }
+    throw err;
+  }
+  return 'written';
 }
 
 // ---------------------------------------------------------------------------
@@ -803,6 +890,7 @@ function cmdResolve(parsed, io, data) {
       exclude: res.exclude,
       top: res.top,
       tiebreak: res.tiebreak,
+      refreshClaudeMd: res.refreshClaudeMd,
     },
     settingSources: res.settingSources,
     table: res.table,
@@ -957,7 +1045,31 @@ function cmdSync(parsed, io, data) {
   return 0;
 }
 
-// The hook never throws and never returns non-zero. Failures go to stderr.
+// The hook may write only when the project file asks for it (and the personal file does not
+// forbid it), both files are free of errors, and a session is starting. full is the result of
+// analyze with both files, input is the hook's JSON from stdin.
+function mayRefresh(full, input) {
+  return full.resolution.refreshClaudeMd === true
+    && Boolean(full.project) && full.project.errors.length === 0
+    && (!full.personal || full.personal.errors.length === 0)
+    && REFRESH_SOURCES.includes(input.source);
+}
+
+// Rewrites the stale block from the project file alone, as "claude-md --write" builds it.
+// Returns true when the block in CLAUDE.md is current afterwards. Never throws.
+function tryRefresh(data, own, found, io) {
+  try {
+    const block = renderClaudeMd(data, own.resolution, { sources: own.sources });
+    refreshClaudeMdBlock(own.projectRoot, found.path, block);
+    return true;
+  } catch (err) {
+    io.stderr(`model-advisor hook: CLAUDE.md not refreshed (${err && err.message ? err.message : String(err)})\n`);
+    return false;
+  }
+}
+
+// The hook never throws and never returns non-zero. Failures go to stderr. The only file it
+// can change is a CLAUDE.md that already holds a stale block, and only through tryRefresh.
 export function runHook(parsed, io) {
   try {
     let input = {};
@@ -980,10 +1092,17 @@ export function runHook(parsed, io) {
     const found = findClaudeMdBlock(full.projectRoot);
     let note = '';
     if (found) {
-      const projectHash = analyze(data, io.env, cwd, true).resolution.hash;
+      const own = analyze(data, io.env, cwd, true);
       const blockHash = found.block.hash;
       if (blockHash === full.resolution.hash) return 0;
-      note = blockHash !== projectHash ? data.policy['note.stale'] : data.policy['note.personal'];
+      if (blockHash === own.resolution.hash) {
+        note = data.policy['note.personal'];
+      } else if (mayRefresh(full, input) && tryRefresh(data, own, found, io)) {
+        const name = path.relative(full.projectRoot, found.path).split(path.sep).join('/');
+        note = data.policy['note.refreshed'].replaceAll('{{FILE}}', name);
+      } else {
+        note = data.policy['note.stale'];
+      }
     }
     const text = renderHookFitting(data, full.resolution, { note, sources: full.sources, problems: full.errors });
     const output = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } };

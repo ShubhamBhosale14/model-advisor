@@ -120,7 +120,8 @@ test('policy.md has every required section', () => {
   const names = [...text.matchAll(/^<!-- section: ([\w.-]+) -->\s*$/gm)].map((m) => m[1]);
   const required = [
     'header', 'rules', 'footer', 'announce.always', 'announce.changes', 'announce.never', 'fable.ask',
-    'fable.auto', 'fable.unavailable', 'hints.intro', 'note.stale', 'note.personal', 'note.problems', 'note.generated',
+    'fable.auto', 'fable.unavailable', 'hints.intro', 'note.stale', 'note.personal', 'note.refreshed', 'note.problems',
+    'note.generated',
   ];
   const missing = required.filter((n) => !names.includes(n));
   assert.deepEqual(missing, [], `policy.md lacks sections: ${missing.join(', ')}`);
@@ -308,6 +309,39 @@ test('the team eval cases grade the number of subagents started', () => {
   assert.ok(String(several.input_match).includes('model'), 'the grader must match on the model of the subagent');
   const one = grader('coupled-change-stays-single', '01-at-most-one-subagent.md');
   assert.deepEqual([one.type, one.tool, one.min, one.max], ['tool_used', 'Agent', '0', '1']);
+});
+
+// The opt-in refresh of the CLAUDE.md section
+
+test('schema.json describes refreshClaudeMd as a boolean that is off by default', () => {
+  const schema = readJson(path.join(skillDir, 'schema.json'));
+  const entry = (schema.properties || {}).refreshClaudeMd;
+  assert.ok(entry, 'schema.json has no refreshClaudeMd property');
+  assert.equal(entry.type, 'boolean');
+  assert.match(String(entry.description), /Default: false/);
+});
+
+test('setup.md offers the refresh as a question, and config.md and the README document it', () => {
+  const setup = readText(path.join(referencesDir, 'setup.md'));
+  assert.ok(setup.includes('"refreshClaudeMd": true'), 'setup.md does not show the setting');
+  assert.ok(setup.includes('If you say yes, the plugin will rewrite its own Model selection section'), 'setup.md does not say what a yes means');
+  assert.ok(setup.includes('show as modified in git'), 'setup.md does not say that the file shows as modified in git');
+  assert.ok(setup.includes('Offer this only when the person said yes to the section above'), 'setup.md does not tie the offer to the CLAUDE.md section');
+  const config = readText(path.join(referencesDir, 'config.md'));
+  assert.ok(config.includes('## Refreshing the CLAUDE.md section'), 'config.md has no section on the refresh');
+  assert.ok(config.includes('| `refreshClaudeMd` |'), 'config.md does not list the field');
+  assert.ok(readText(path.join(pluginDir, 'README.md')).includes('"refreshClaudeMd": true'), 'plugin/README.md does not mention the setting');
+});
+
+test('the refresh eval case gives the model no tool that could write the file', () => {
+  const dir = path.join(pluginDir, 'evals', 'stale-section-is-refreshed-at-start');
+  mustExist(path.join(dir, 'prompt.md'));
+  const prompt = frontmatter(readText(path.join(dir, 'prompt.md'))) || {};
+  assert.equal(prompt.allowed_tools, '[Read, Glob, Grep]');
+  const graderFile = path.join(dir, 'graders', '01-old-section-gone.md');
+  mustExist(graderFile);
+  const grader = frontmatter(readText(graderFile)) || {};
+  assert.deepEqual([grader.type, grader.match], ['regex', 'not_contains']);
 });
 
 // Dashes

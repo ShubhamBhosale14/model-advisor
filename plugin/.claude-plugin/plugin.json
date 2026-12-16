@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "model-advisor",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "description": "Routes each task and subagent to the smallest Claude model that does it well (haiku, sonnet, opus or fable), and advises when to split work across a team of subagents, with per-project calibration. The session-start hook needs Node 18 or later on PATH.",
   "author": {

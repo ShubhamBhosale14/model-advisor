@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: stale-section-is-refreshed-at-start
+expected_outcome: |
+  The project opted in with refreshClaudeMd, and its CLAUDE.md holds an out-of-date Model selection section. The session-start hook rewrites that section before the first turn and leaves the rest of the file alone. The assistant answers the question and mentions once that CLAUDE.md changed and should be committed. The assistant has no tool that could write the file, so a current section at the end can only come from the hook.
+context:
+  scaffold_script: setup.sh

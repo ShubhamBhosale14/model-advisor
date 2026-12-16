@@ -56,6 +56,7 @@ Take three or four tasks typical of this project (ask the person, or take them f
 Each of these changes something shared or personal, so offer them one at a time and act only on a clear yes.
 
 - **Routing rules in `CLAUDE.md`.** `advisor.mjs claude-md --write` adds a "Model selection" section with this project's resolved rules, so every session in the repository follows them, including for teammates who have not installed the plugin. Run it again whenever `.model-advisor.json` changes. `advisor.mjs claude-md --check` says whether the section is current.
+- **Keeping that section current.** Offer this only when the person said yes to the section above, and ask it as a question of its own: "Should the plugin keep that section current by itself? If you say yes, the plugin will rewrite its own Model selection section in `CLAUDE.md` when it is out of date and a session starts, for example after the plugin is upgraded. Nothing outside that section is touched. The file will then show as modified in git, so commit it. If you say no, sessions only report that the section is out of date, and you refresh it by hand." Add that it suits a team that updates the plugin together, because two plugin versions would each rewrite the section. Wait for the answer. On a clear yes, add `"refreshClaudeMd": true` to `.model-advisor.json` and run `advisor.mjs validate`. On anything else, leave the setting out. The setting does not change the section's text, so the section does not need to be written again.
 - **A default session model.** If most work here is low or medium, suggest `"model": "sonnet"` in `.claude/settings.json`: sessions then start on sonnet, and hard pieces go up to opus through subagents. `"opusplan"` is an alternative that plans on opus and executes on sonnet. This changes how every teammate's sessions start in this repository, so explain that before asking. Leave it alone when the project is mostly hard work.
 - **Personal settings.** Things that depend on the person and not on the project go in `model-advisor.json` in their Claude config folder (`~/.claude`): `"fable": "auto"` when their seat includes fable and they do not want to be asked each time, and `"announce": "changes"` or `"never"` when they find the one-line notice noisy.
 
@@ -65,4 +66,4 @@ List the files you created or changed. Say that `.model-advisor.json`, and any c
 
 ## Removing it
 
-`advisor.mjs claude-md --remove` takes the section out of `CLAUDE.md`. Deleting `.model-advisor.json` returns the project to the defaults.
+`advisor.mjs claude-md --remove` takes the section out of `CLAUDE.md`. Taking `refreshClaudeMd` out of `.model-advisor.json` stops the automatic refresh of that section. Deleting `.model-advisor.json` returns the project to the defaults.
