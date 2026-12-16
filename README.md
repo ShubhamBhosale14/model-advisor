@@ -108,7 +108,7 @@ The skill alone, without the hook, is a weaker route: copy `plugin/skills/model-
 
 ## How it is tested
 
-- `plugin/tests/` holds 199 unit, command and structure tests for the helper script and the repository layout. They need only Node.
+- `plugin/tests/` holds 200 unit, command and structure tests for the helper script and the repository layout. They need only Node.
 - `plugin/evals/` holds fourteen eval cases that run real sessions in a sandbox: a mechanical rename, a concurrency bug that touches money, a named model, a trivial question, a project hint, a model cap, a strict-format reply, a direct question, the setup flow, delegated subagents, a small task that must stay with one agent, a large task where a team is requested and should split across workers with a model set per piece, a coupled change that should not be split, and an out-of-date `CLAUDE.md` section that the session hook must refresh for a project that opted in. Each case checks the advisor line, the subagents started and their models, or the files written.
 - Results on 2026-12-15 for the ten cases of version 1.0.0, one run per case: with the plugin, 10 of 10 cases passed on sonnet sessions and 10 of 10 on opus sessions. On a haiku session 8 of 10 passed, and the two misses were fixed in the wording and passed when rerun. Without the plugin the same cases scored 0.76 against 0.95 for an earlier run with it, because nothing was routed. Version 1.1.0 on sonnet, one run per case: all thirteen cases passed, and the team case passed in three of three further runs.
 - One run per case is a small sample. Treat the numbers as a check that the behavior is there, not as a measurement of how often it holds.

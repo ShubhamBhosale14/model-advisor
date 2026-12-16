@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+Fix for the session hook on Linux.
+
+- The hook now waits for its input when the caller writes it a moment after starting the hook. Before, on Linux, it could read nothing and carry on without knowing the session source or whether it was running inside a subagent. The refresh then fell back to the "out of date" note, and a subagent could be given the rules text it does not need. macOS and Windows were not affected in our runs.
+- One new test covers input that arrives late.
+
 ## 1.2.0
 
 Opt-in refresh of the `CLAUDE.md` section.

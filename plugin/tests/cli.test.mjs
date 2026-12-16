@@ -958,6 +958,22 @@ describe('hook refresh of the CLAUDE.md block', () => {
 
   // On Windows a rename can be refused while another process has the file open. Each process
   // then fails closed, which the tests above cover, so this one runs elsewhere only.
+  test('input that arrives after the hook has started is still read', async (t) => {
+    const sb = sandbox(t);
+    staleBlock(sb, ON);
+    const output = await new Promise((resolve, reject) => {
+      const child = spawnChild(process.execPath, [script, 'hook'], { cwd: sb.root, env: { ...process.env, ...sb.env } });
+      let out = '';
+      child.stdout.on('data', (chunk) => { out += chunk; });
+      child.on('error', reject);
+      child.on('close', () => resolve(out));
+      // A subagent id in the input means the hook must print nothing. If the late input were lost,
+      // the hook would print the rules.
+      setTimeout(() => child.stdin.end(JSON.stringify({ ...start(sb), agent_id: 'late-agent' })), 300);
+    });
+    assert.equal(output, '');
+  });
+
   test('sessions that start at the same time leave one correct file', { skip: process.platform === 'win32' }, async (t) => {
     const sb = sandbox(t);
     const s = staleBlock(sb, ON);

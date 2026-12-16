@@ -1168,13 +1168,29 @@ export function main(argv, io) {
   }
 }
 
+// Reads all of stdin. On a pipe that has no data yet, a read can fail with EAGAIN (seen on Linux
+// when the caller writes a moment after starting the hook), so wait and retry until the end of
+// the input, for at most two seconds. Returns what was read, or '' when there is nothing.
 function readStdin() {
   if (process.stdin.isTTY) return '';
-  try {
-    return fs.readFileSync(0, 'utf8');
-  } catch {
-    return '';
+  const chunks = [];
+  const buffer = Buffer.alloc(65536);
+  const deadline = Date.now() + 2000;
+  for (;;) {
+    let count;
+    try {
+      count = fs.readSync(0, buffer, 0, buffer.length, null);
+    } catch (err) {
+      if (err && err.code === 'EAGAIN' && Date.now() < deadline) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        continue;
+      }
+      break;
+    }
+    if (count === 0) break;
+    chunks.push(Buffer.from(buffer.subarray(0, count)));
   }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 function isDirectRun() {
