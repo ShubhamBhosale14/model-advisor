@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+One agent or a team.
+
+- New reference `skills/model-advisor/references/teams.md`: a checklist for when a task should be split across several subagents (most should not), four team shapes with a model for each role, file ownership rules for parallel workers, a brief template, team size and cost against a single run, the check before anything is merged or reported, and when to go back to one agent.
+- One new line in the routing rules, and four words in the line after them: several subagents on one task only when the person asks, or the task has three or more independent pieces that are each sizeable and checkable. The session text grows by about 340 characters.
+- `/model-advisor:explain` and "which model" answers now also say whether one agent or a team fits a task with several parts.
+- Three new eval cases: a small task that must stay with one agent, a large task where the person asks for a team, which should split with a model set per piece, and a coupled change that should not be split. Left to itself, sonnet keeps even a three-module build with one agent, which is the intended default.
+- The wording of the rules changed, so a "Model selection" section already written to a project's `CLAUDE.md` is reported as out of date. Refresh it with `/model-advisor:setup`, or with `advisor.mjs claude-md --write`.
+
 ## 1.0.0
 
 First shared release.

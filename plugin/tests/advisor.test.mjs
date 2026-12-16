@@ -549,6 +549,24 @@ describe('rendering', () => {
     assert.equal(text.includes('{{'), false);
   });
 
+  test('the default hook text stays within 350 characters of its 1.0.0 size', () => {
+    // 3524 is the length of the default hook text in 1.0.0. Every session pays for this text.
+    const text = renderHook(data, resolve(), {});
+    assert.ok(text.length <= 3524 + 350, `length ${text.length}, the budget is ${3524 + 350}`);
+  });
+
+  test('the rules hold one team line that says when to use a team and when not to', () => {
+    const lines = rules(resolve()).split('\n').filter((l) => l.startsWith('- Team or one agent:'));
+    assert.equal(lines.length, 1);
+    const line = lines[0];
+    assert.ok(line.length <= 330, `the team line has ${line.length} characters, the limit is 330`);
+    assert.match(line, /only when the person asks/);
+    assert.match(line, /three or more independent pieces/);
+    assert.match(line, /none sharing a file/);
+    assert.match(line, /Otherwise one agent/);
+    assert.ok(rules(resolve()).indexOf('- Team or one agent:') > rules(resolve()).indexOf('**4. Act on it.**'));
+  });
+
   test('claude-md block layout', () => {
     const res = resolve();
     const block = renderClaudeMd(data, res);

@@ -7,6 +7,7 @@ model-advisor makes Claude pick the smallest Claude model that does each piece o
 - What it does and what you will see
 - Requirements
 - How it works
+- One agent or a team
 - Calibrating a project
 - Personal settings
 - Commands
@@ -52,6 +53,25 @@ The default table:
 When the session's model is larger than the pick, Claude hands sizeable self-contained work to a subagent on the pick, does small things directly, and says once that the smaller model is enough, so you can switch (for example with `/model`). When the session's model is smaller than the pick, Claude does not quietly do hard work on it. It gives the hard part to a subagent on the pick and reviews the result, or, when the work needs the conversation's context, tells you to switch to the pick and then carries on.
 
 The fable rule: Claude goes beyond the table to fable only for high-complexity work that opus has already failed at, or when you ask for the strongest model. By default it proposes fable and lets you decide, because fable can be billed outside a plan's included usage. On Team plans, premium seats include fable and standard seats pay for it from usage credits.
+
+## One agent or a team
+
+The plugin also advises on how to staff a task. One agent is the default, because every handoff costs a brief, a second reading of the files, and a check of the result. Claude uses a team (several subagents on one task) only when you ask for one, or when the task has three or more independent pieces that are each a substantial job (several files or hundreds of lines), write separate files, and can each be checked on their own.
+
+This is deliberately conservative. In our runs on sonnet, a three-module build costing about 35 cents was done by one agent even though the pieces were independent, since a split would not have paid for its overhead. Asked for a team, Claude split the same job into three workers with separate files and a check by the lead. If you want a team on a big job, say so.
+
+When a team fits, Claude picks one of four shapes and sets a model for each role:
+
+| Shape | Use it for | Models |
+|---|---|---|
+| Plan, implement, review | one hard task with a large, well-specified implementation | plan and review at the task's model, implementation one tier down |
+| Parallel workers | independent pieces on separate files | each piece on its own model, mechanical pieces on haiku |
+| Independent reviewers | a finished high-stakes change | reviewers at the model of the change |
+| Research fan-out | a question that spans several separate areas | haiku searchers, the answer at the task's model |
+
+Two parallel workers never write the same file, at most four workers run at once, and Claude checks what comes back (it runs the tests and reads the diffs) before reporting. A team saves usage only when the workers run on a smaller model than the lead. With haiku workers it costs about a third of a single run. With workers on the lead's own model it costs about one and a half times as much and buys only time.
+
+To get the reasoning for a task, ask "should this be split across agents?" or run `/model-advisor:explain <task>`. The full guidance is `skills/model-advisor/references/teams.md`.
 
 ## Calibrating a project
 
@@ -102,7 +122,7 @@ Personal files can also limit models (`maxModel`, `exclude`). Limits from your f
 ## Commands
 
 - `/model-advisor:setup`: calibrate the project, as described above.
-- `/model-advisor:explain <task>`: the full reasoning for a task: the type and complexity and what decided them, the pick and the rule behind it, one tier down and up, and how to use it.
+- `/model-advisor:explain <task>`: the full reasoning for a task: the type and complexity and what decided them, the pick and the rule behind it, one tier down and up, and how to use it. For a task with several parts it also says whether one agent or a team fits.
 - `/model-advisor:status`: whether routing is active and where it came from, which config files apply, and any warnings. Add "table" to see the resolved table.
 
 The script behind them can be run directly: `node skills/model-advisor/scripts/advisor.mjs` with `resolve`, `pick`, `validate` or `claude-md`. They are described in `references/config.md`.

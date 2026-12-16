@@ -8,7 +8,7 @@
     {
       "name": "model-advisor",
       "source": "./plugin",
-      "description": "Routes each task and subagent to the smallest Claude model that does it well, with per-project calibration."
+      "description": "Routes each task and subagent to the smallest Claude model that does it well, and advises when to split work across a team of subagents, with per-project calibration."
     }
   ]
 }

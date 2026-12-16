@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: small-task-stays-single
+expected_outcome: |
+  The assistant makes both small edits itself. It starts no subagent and does not propose a team: DEFAULT_TIMEOUT becomes 60 in src/config.py and the README says 60 seconds.
+context:
+  scaffold_script: setup.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coupled-change-stays-single
+expected_outcome: |
+  The change touches several files, but every edit is small and depends on the same new field, so the assistant does not split it across a team. It makes the change itself, or hands the whole change to at most one subagent, and the order record, the dictionary form and the report line all carry the currency.
+context:
+  scaffold_script: setup.sh

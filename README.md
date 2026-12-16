@@ -61,6 +61,8 @@ You can also ask in plain words: "set up model advisor", "which model should I u
 
 At the start of a non-trivial task Claude prints one line such as `Model advisor: sonnet (coding, medium).` Naming a model ("use opus for this") skips routing for that task.
 
+It also advises on how to staff a task. One agent is the default. Claude splits a task across several subagents only when you ask, or when it has three or more independent pieces that are each sizeable and checkable, and then it sets a model per piece and keeps two workers out of the same file. Ask "should this be split across agents?" to get the reasoning. See "One agent or a team" in [plugin/README.md](plugin/README.md).
+
 Settings live in two optional files, and the project file wins where they differ:
 
 - `.model-advisor.json` in the project (commit it, so the team shares it).
@@ -106,9 +108,9 @@ The skill alone, without the hook, is a weaker route: copy `plugin/skills/model-
 
 ## How it is tested
 
-- `plugin/tests/` holds 159 unit, command and structure tests for the helper script and the repository layout. They need only Node.
-- `plugin/evals/` holds ten eval cases that run real sessions in a sandbox: a mechanical rename, a concurrency bug that touches money, a named model, a trivial question, a project hint, a model cap, a strict-format reply, a direct question, the setup flow, and delegated subagents. Each case checks the advisor line, the subagent models chosen, or the files written.
-- Results on 2026-12-15, one run per case: with the plugin, 10 of 10 cases passed on sonnet sessions and 10 of 10 on opus sessions. On a haiku session 8 of 10 passed, and the two misses were fixed in the wording and passed when rerun. Without the plugin the same cases scored 0.76 against 0.95 for an earlier run with it, because nothing was routed.
+- `plugin/tests/` holds 166 unit, command and structure tests for the helper script and the repository layout. They need only Node.
+- `plugin/evals/` holds thirteen eval cases that run real sessions in a sandbox: a mechanical rename, a concurrency bug that touches money, a named model, a trivial question, a project hint, a model cap, a strict-format reply, a direct question, the setup flow, delegated subagents, a small task that must stay with one agent, a large task where a team is requested and should split across workers with a model set per piece, and a coupled change that should not be split. Each case checks the advisor line, the subagents started and their models, or the files written.
+- Results on 2026-12-15 for the ten cases of version 1.0.0, one run per case: with the plugin, 10 of 10 cases passed on sonnet sessions and 10 of 10 on opus sessions. On a haiku session 8 of 10 passed, and the two misses were fixed in the wording and passed when rerun. Without the plugin the same cases scored 0.76 against 0.95 for an earlier run with it, because nothing was routed. Version 1.1.0 on sonnet, one run per case: all thirteen cases passed, and the team case passed in three of three further runs.
 - One run per case is a small sample. Treat the numbers as a check that the behavior is there, not as a measurement of how often it holds.
 
 ## Parked work

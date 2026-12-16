@@ -1,6 +1,6 @@
 # Delegating work across models
 
-Read this before the first handoff of a session. It covers when a handoff pays off, how to split a task, how to brief a smaller model, how to check the result, and reasoning effort.
+Read this before the first handoff of a session. It covers when a handoff pays off, how to split a task, how to brief a smaller model, how to check the result, and reasoning effort. It is about one handoff at a time. Before starting several subagents on the same task, read `teams.md`.
 
 ## Contents
 
@@ -36,6 +36,8 @@ A handoff also keeps the main conversation small: a subagent that reads forty fi
 | Verify | run the checks, read the diff, test the claims | the task's pick, done by you |
 
 The pattern: think at the task's tier, type one tier down, verify at the task's tier. A low task is a single phase on haiku with nothing to split.
+
+Phases run one after the other, usually with one subagent at a time. Running several subagents on parts of the same task is a team, and `teams.md` has the rule for when that pays off and how to keep the workers out of each other's files.
 
 ## When the session's model does not match the pick
 
@@ -84,5 +86,5 @@ If the subagent tool lets you set reasoning effort, leave it at the default, wit
 ## Limits
 
 - Agent types that come with their own model keep it. Set the model yourself for general-purpose subagents.
-- Several subagents at once use up plan limits quickly. Run in parallel only pieces that are independent, and only as many as the task needs.
+- Several subagents at once use up plan limits quickly. Run in parallel only pieces that are independent, and only as many as the task needs: four at most. `teams.md` has the checklist, the ownership rules and the cost of a team against a single run.
 - A subagent does not route its own work. The model it was given is the decision.

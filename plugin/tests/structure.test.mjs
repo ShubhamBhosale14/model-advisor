@@ -251,6 +251,65 @@ test('every eval case has prompt.md, a matching case.yaml and a grader with a ty
   assert.deepEqual(problems, []);
 });
 
+// references and the team guidance
+
+const referencesDir = path.join(skillDir, 'references');
+const teamsFile = path.join(referencesDir, 'teams.md');
+
+test('references/teams.md exists, and SKILL.md and delegation.md point to it', () => {
+  mustExist(teamsFile);
+  assert.ok(readText(skillFile).includes('`references/teams.md`'), 'SKILL.md does not mention references/teams.md');
+  assert.ok(readText(path.join(referencesDir, 'delegation.md')).includes('`teams.md`'), 'delegation.md does not mention teams.md');
+});
+
+test('every reference longer than 100 lines has a Contents section near the top', () => {
+  const files = fs.readdirSync(referencesDir).filter((f) => f.endsWith('.md'));
+  assert.ok(files.length > 0, 'no reference files found');
+  const bad = files.filter((f) => {
+    const lines = readText(path.join(referencesDir, f)).split(/\r?\n/);
+    return lines.length > 100 && !lines.slice(0, 12).includes('## Contents');
+  });
+  assert.deepEqual(bad, [], `long references without "## Contents" in their first 12 lines: ${bad.join(', ')}`);
+});
+
+test('teams.md has every section, and its Contents list matches its headings', () => {
+  const text = readText(teamsFile).replace(/\r\n/g, '\n');
+  const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  const required = [
+    'The decision', 'Shape 1: plan, implement, review', 'Shape 2: parallel workers on separate files',
+    'Shape 3: independent reviewers of one change', 'Shape 4: research fan-out', 'Ownership and conflicts',
+    'Briefing a worker', 'Size and cost', 'The check before merging or reporting', 'When a split fails', 'Limits',
+  ];
+  const missing = required.filter((h) => !headings.includes(h));
+  assert.deepEqual(missing, [], `teams.md lacks sections: ${missing.join(', ')}`);
+  const start = text.indexOf('## Contents\n');
+  assert.ok(start !== -1, 'teams.md has no Contents section');
+  const listed = text.slice(start).split('\n').slice(2);
+  const contents = listed.slice(0, listed.findIndex((l) => !l.startsWith('- '))).map((l) => l.slice(2));
+  assert.deepEqual(contents, headings.filter((h) => h !== 'Contents'), 'the Contents list and the headings differ');
+});
+
+test('teams.md states the cost proportions that delegation.md uses', () => {
+  const proportions = 'haiku 1, sonnet 20, opus 40, fable 80';
+  assert.ok(readText(teamsFile).includes(proportions), `teams.md does not state "${proportions}"`);
+  assert.ok(readText(path.join(referencesDir, 'delegation.md')).includes(proportions), `delegation.md does not state "${proportions}"`);
+});
+
+test('the team eval cases grade the number of subagents started', () => {
+  const grader = (name, file) => {
+    const full = path.join(pluginDir, 'evals', name, 'graders', file);
+    mustExist(full);
+    return frontmatter(readText(full)) || {};
+  };
+  const none = grader('small-task-stays-single', '01-no-subagent.md');
+  assert.deepEqual([none.type, none.tool, none.min, none.max], ['tool_used', 'Agent', '0', '0']);
+  const several = grader('large-task-splits-with-models', '01-several-workers-with-models.md');
+  assert.deepEqual([several.type, several.tool, several.min], ['tool_used', 'Agent', '2']);
+  assert.ok(String(several.input_match).includes('model'), 'the grader must match on the model of the subagent');
+  const one = grader('coupled-change-stays-single', '01-at-most-one-subagent.md');
+  assert.deepEqual([one.type, one.tool, one.min, one.max], ['tool_used', 'Agent', '0', '1']);
+});
+
 // Dashes
 
 test('no em dash or en dash in the plugin folder, the root README.md or marketplace.json', () => {

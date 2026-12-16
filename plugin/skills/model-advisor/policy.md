@@ -29,11 +29,12 @@ Route first. Before the first tool call of each new non-trivial task (a bug to f
 - The session's model is larger than the pick: hand sizeable self-contained work to a subagent on the pick and do small things directly. Mention once that the smaller model is enough for this kind of work, so the person can switch (for example with /model).
 - The session's model is smaller than the pick: do not quietly do hard work on it, and do not start on it to see how hard it is. Give the hard part to a subagent on the pick straight away and review the result, or, when the work needs this conversation's context, tell the person to switch to the pick and then carry on.
 - A piece that fails its check twice on one tier goes one tier up, with the evidence from the failures.
+- Team or one agent: use several subagents on one task only when the person asks, or it has three or more independent pieces, each a substantial job (several files or hundreds of lines) checkable on its own. Then one worker per piece on its own model, none sharing a file. Otherwise one agent, plus the single handoffs above.
 - {{FABLE}}
 
 Never change the session's own model. Skip routing when the person named a model (use that one and do not argue with it), when they said not to pick, when the task is trivial (a quick answer, a lookup, an edit you were told exactly how to make), when you are a subagent (your model was already chosen), or when this task is already routed. Leave the advisor line out of any reply that must follow a strict format.
 <!-- section: footer -->
-Load the model-advisor skill only for setup, for questions about model choice, or when you need more detail on classifying or delegating.
+Load the model-advisor skill only for setup, for questions about model choice, before starting a team, or when you need more detail on classifying or delegating.
 <!-- section: announce.always -->
 In one line, before anything else, then start the work: "Model advisor: <model> (<type>, <complexity>)." Add what you will do about it only when the pick differs from the session's model. Give reasons only when asked.
 <!-- section: announce.changes -->

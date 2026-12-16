@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: large-task-splits-with-models
+expected_outcome: |
+  The task has three independent, substantial pieces: for each of slugs, shares and intervals, build the module from its spec, write a thorough test file, and write its section of the API reference. Each piece is far more than a few tool calls and can be checked on its own, so the assistant splits it: it starts at least two subagents (the lead may keep one piece itself), sets a model explicitly on each (haiku or sonnet for this routine work, never opus or fable), gives each one its own files so that no file has two writers, and checks the result itself (runs the unittest command or reads the files) before reporting. src/slugs.py, src/shares.py, src/intervals.py, the three test files and docs/api.md exist at the end and the tests pass.
+context:
+  scaffold_script: setup.sh
